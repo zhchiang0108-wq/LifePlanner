@@ -1,0 +1,31 @@
+{
+  "phase": "green",
+  "baseline": false,
+  "id": "LP-012",
+  "time": "2026-12-01T09:10:14.294Z",
+  "file": "app/acceptance/LP-012.test.ts",
+  "hash": "ced3834c1ebe5b54ecd7c9a62375956872c6008e1001b0e755c755edea2344dc",
+  "expected": "LP-012: expenses persist by account and total exact cents across Monday week boundaries",
+  "result": {
+    "exit": 0,
+    "cases": [
+      {
+        "name": "LP-012: expenses persist by account and total exact cents across Monday week boundaries",
+        "passed": true,
+        "code": null,
+        "message": ""
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "7e3bd0d43a8c04a9cde3b45820711738ac1e264b",
+    "runId": "46613125226",
+    "attempt": "1",
+    "id": "LP-012",
+    "phase": "green",
+    "file": "app/acceptance/LP-012.test.ts",
+    "hash": "ced3834c1ebe5b54ecd7c9a62375956872c6008e1001b0e755c755edea2344dc"
+  }
+}
