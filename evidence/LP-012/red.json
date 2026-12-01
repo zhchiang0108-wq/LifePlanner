@@ -1,0 +1,31 @@
+{
+  "phase": "red",
+  "baseline": false,
+  "id": "LP-012",
+  "time": "2026-12-01T08:56:15.651Z",
+  "file": "app/acceptance/LP-012.test.ts",
+  "hash": "ced3834c1ebe5b54ecd7c9a62375956872c6008e1001b0e755c755edea2344dc",
+  "expected": "LP-012: expenses persist by account and total exact cents across Monday week boundaries",
+  "result": {
+    "exit": 1,
+    "cases": [
+      {
+        "name": "LP-012: expenses persist by account and total exact cents across Monday week boundaries",
+        "passed": false,
+        "code": "ERR_ASSERTION",
+        "message": "AssertionError: The planner must offer an expense editor: expected +0 to be 1 // Object.is equality\n    at /home/runner/work/LifePlanner/LifePlanner/app/acceptance/LP-012.test.ts:40:112\n    at file:///home/runner/work/LifePlanner/LifePlanner/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20"
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "578aa3c093a4ad08dcd9cacd6ccf0aa065f4f8b4",
+    "runId": "46611254899",
+    "attempt": "1",
+    "id": "LP-012",
+    "phase": "red",
+    "file": "app/acceptance/LP-012.test.ts",
+    "hash": "ced3834c1ebe5b54ecd7c9a62375956872c6008e1001b0e755c755edea2344dc"
+  }
+}

@@ -4,6 +4,7 @@ import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerTask, 
 import './style.css';
 import { Calendar, localTime, toInstant, shiftDate } from './calendar';
 import { DueReminders } from './due-reminders';
+import { Expenses } from './expenses';
 import { EventList } from './event-list';
 import { TaskEditor, TaskControls } from './task-editor';
 
@@ -222,6 +223,7 @@ function App() {
       <li key={task.id} data-testid={`task-${task.id}`}><strong>{task.title}</strong>
         <TaskControls task={task} onEdit={editTask} onComplete={completeTask} />
       </li>)}</ul>{!tasks.some(task => task.start === null) && <p>尚無未排程待辦</p>}</section>
+    <Expenses date={date} request={request} />
     <EventList view={view} date={date} events={events} onEdit={edit} tasks={tasks} onEditTask={editTask} onCompleteTask={completeTask} />
   </>}</main>;
 }

@@ -18,9 +18,9 @@
     "file": "app/acceptance/LP-003.test.ts",
     "testRevision": {
       "acceptedFile": "evidence/LP-003/accepted-test.txt",
-      "currentHash": "9e75de5b8d45c1ee74c6fd51a9ecd102597162fa0bc24564189e7c69fef11ee3",
+      "currentHash": "9f9e78b36531f9c7ab06e12a62cd27422673f54512fd5ba218695f5c245fc5d4",
       "originalCommit": "37234a6509adce73c32bb8b39ee71fb53272ccb3",
-      "reason": "分開首次載入與重新整理的瀏覽器回應，並保留全部隔離斷言。"
+      "reason": "Preserve account/API/SQL assertions and archived accepted test; scope three positive event checks to list items so the calendar button cannot cause strict locator duplicates on the event date."
     }
   },
   {

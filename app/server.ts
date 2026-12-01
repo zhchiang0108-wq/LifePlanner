@@ -4,7 +4,8 @@ import { build } from 'esbuild';
 import { randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerTask, TaskInput, TaskPatch, User } from './shared';
+import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerTask, TaskInput, TaskPatch, User, PlannerExpense } from './shared';
+import { parseExpense } from './expense-values.ts';
 import { InvalidRecurrence, taipeiDate, validRecurrence, weeklyOccurrences } from './recurrence.ts';
 
 const scrypt = promisify(scryptCallback);
@@ -76,6 +77,13 @@ export async function startApp(options: { databaseUrl: string; port?: number; ho
       );
       ALTER TABLE tasks ADD COLUMN IF NOT EXISTS reminder_at timestamptz;
       CREATE INDEX IF NOT EXISTS tasks_owner_time ON tasks(user_id, starts_at);
+      CREATE TABLE IF NOT EXISTS expenses (
+        id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        amount numeric(18,2) NOT NULL CHECK (amount > 0),
+        category text NOT NULL CHECK (length(trim(category)) BETWEEN 1 AND 200),
+        date date NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS expenses_owner_date ON expenses(user_id, date);
     `);
     const bundle = await build({ entryPoints: [fileURLToPath(new URL('./client.tsx', import.meta.url))], bundle: true, write: false, outdir: 'assets', minify: true, define: { 'process.env.NODE_ENV': '"production"' } });
     const js = bundle.outputFiles.find(f => f.path.endsWith('.js'))!.text;
@@ -161,6 +169,20 @@ export async function startApp(options: { databaseUrl: string; port?: number; ho
     app.get('/api/events', async (_req, res) => {
       const result = await pool.query<EventRow>(`SELECT ${eventColumns} FROM events WHERE user_id=$1 ORDER BY starts_at,id`, [res.locals.user.id]);
       res.json(result.rows.map(toPlannerEvent));
+    });
+    // Cast the accounting date explicitly: pg's date parser otherwise creates a
+    // local midnight instant, which can move the date when serialized elsewhere.
+    const expenseColumns = "id,amount::text AS amount,category,to_char(date,'YYYY-MM-DD') AS date";
+    app.get('/api/expenses', async (_req, res) => {
+      const result = await pool.query<PlannerExpense>(`SELECT ${expenseColumns} FROM expenses WHERE user_id=$1 ORDER BY date,id`, [res.locals.user.id]);
+      res.json(result.rows);
+    });
+    app.post('/api/expenses', async (req, res) => {
+      const input = parseExpense(req.body);
+      if (!input) { res.status(400).json({ error: '請輸入正數金額（最多兩位小數）、支出類別及有效日期' }); return; }
+      const result = await pool.query<PlannerExpense>(`INSERT INTO expenses(id,user_id,amount,category,date) VALUES($1,$2,$3,$4,$5) RETURNING ${expenseColumns}`,
+        [randomUUID(), res.locals.user.id, input.amount, input.category, input.date]);
+      res.status(201).json(result.rows[0]);
     });
     app.get('/api/tasks', async (_req, res) => {
       const result = await pool.query<TaskRow>('SELECT id,title,starts_at,ends_at,completed,reminder_at FROM tasks WHERE user_id=$1 ORDER BY starts_at NULLS LAST,id', [res.locals.user.id]);
