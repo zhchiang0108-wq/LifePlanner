@@ -8,3 +8,6 @@ export interface TaskInput { reminderAt?: string | null; title: string; start: s
 export interface TaskPatch extends Partial<TaskInput> {}
 export interface PlannerTask extends TaskInput { id: string; completed: boolean }
 export interface ApiError { error: string; conflicts?: (PlannerEvent | PlannerTask)[]; confirmationToken?: string }
+
+export interface ExpenseInput { amount: string; category: string; date: string }
+export interface PlannerExpense extends ExpenseInput { id: string }
