@@ -63,7 +63,7 @@ test('LP-003: UI accounts persist in PostgreSQL across sessions and deny another
     const saved = await jsonBody(await create, 201);
     expect(saved.id).toBeTruthy();
     expect(saved.title).toBe(event.title);
-    await expect.poll(() => first.getByTestId(`event-${saved.id}`).textContent()).toContain(event.title);
+    await expect.poll(() => first.getByTestId(`event-${saved.id}`).and(first.getByRole('listitem')).textContent()).toContain(event.title);
 
     // Inspect real PostgreSQL rows, independent of UI/API representations.
     const persistedUsers = await database.query('SELECT id, email FROM users WHERE email = $1', [accountA]);
@@ -89,7 +89,7 @@ test('LP-003: UI accounts persist in PostgreSQL across sessions and deny another
     expect((await authenticate(second, 'login', accountA)).id).toBe(userA.id);
     await second.goto(app.url);
     await second.reload();
-    await expect.poll(() => second.getByTestId(`event-${saved.id}`).textContent()).toContain(event.title);
+    await expect.poll(() => second.getByTestId(`event-${saved.id}`).and(second.getByRole('listitem')).textContent()).toContain(event.title);
     const ownRead = await secondContext.request.get(`${app.url}/api/events/${saved.id}`);
     expect(ownRead.status()).toBe(200);
     expect(await ownRead.json()).toMatchObject({ id: saved.id, title: event.title });
@@ -131,7 +131,7 @@ test('LP-003: UI accounts persist in PostgreSQL across sessions and deny another
     expect([403, 404]).toContain(deniedDelete.status());
     await assertStoredEvent();
     await second.reload();
-    await expect.poll(() => second.getByTestId(`event-${saved.id}`).textContent()).toContain(event.title);
+    await expect.poll(() => second.getByTestId(`event-${saved.id}`).and(second.getByRole('listitem')).textContent()).toContain(event.title);
 
     // Unauthenticated requests must not inherit either account's privileges.
     const anonymous = await browser.newContext();
