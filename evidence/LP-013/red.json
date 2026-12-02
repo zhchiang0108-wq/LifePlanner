@@ -1,0 +1,31 @@
+{
+  "phase": "red",
+  "baseline": false,
+  "id": "LP-013",
+  "time": "2026-12-02T08:13:02.551Z",
+  "file": "app/acceptance/LP-013.test.ts",
+  "hash": "4d5bcba2cd6b703309f84bf760e101665124f14be3d5dcdca05fa3426c6aa2a5",
+  "expected": "LP-013: mobile home quick actions save expenses, tasks and events and refresh their persisted lists",
+  "result": {
+    "exit": 1,
+    "cases": [
+      {
+        "name": "LP-013: mobile home quick actions save expenses, tasks and events and refresh their persisted lists",
+        "passed": false,
+        "code": "ERR_ASSERTION",
+        "message": "AssertionError: The mobile home must expose quick add: expected +0 to be 1 // Object.is equality\n    at /home/runner/work/LifePlanner/LifePlanner/app/acceptance/LP-013.test.ts:45:74\n    at file:///home/runner/work/LifePlanner/LifePlanner/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20"
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "392f3114b286eb8dd24d88cc9648211e9a84715b",
+    "runId": "46839154429",
+    "attempt": "1",
+    "id": "LP-013",
+    "phase": "red",
+    "file": "app/acceptance/LP-013.test.ts",
+    "hash": "4d5bcba2cd6b703309f84bf760e101665124f14be3d5dcdca05fa3426c6aa2a5"
+  }
+}
