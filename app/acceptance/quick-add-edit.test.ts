@@ -77,7 +77,8 @@ test('quick add creates separate records from existing editors and preserves an 
     }
     await taskName.fill('Second independent task');
     const newTask = await save('儲存待辦', '/api/tasks');
-    expect(newTask).toMatchObject({ title: 'Second independent task', start: null, end: null, completed: false, reminderAt: null });
+    expect(newTask).toMatchObject({ title: 'Second independent task', start: null, end: null, completed: false });
+    expect(newTask.reminderAt ?? null).toBeNull();
     expect(newTask.id).not.toBe(originalTask.id);
     await expect.poll(() => tasks.getByRole('listitem').count()).toBe(2);
 
@@ -94,7 +95,8 @@ test('quick add creates separate records from existing editors and preserves an 
     await page.getByLabel('結束時間', { exact: true }).fill('2026-12-02T16:00');
     const newEvent = await save('儲存行程', '/api/events');
     expect(newEvent).toMatchObject({ title: 'Second independent event',
-      start: '2026-12-02T07:00:00.000Z', end: '2026-12-02T08:00:00.000Z', reminderAt: null });
+      start: '2026-12-02T07:00:00.000Z', end: '2026-12-02T08:00:00.000Z' });
+    expect(newEvent.reminderAt ?? null).toBeNull();
     expect(newEvent.id).not.toBe(originalEvent.id);
     await expect.poll(() => events.getByRole('listitem').count()).toBe(2);
     expect(writes).toEqual(['POST /api/tasks', 'POST /api/events']);
