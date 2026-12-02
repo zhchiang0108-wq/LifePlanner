@@ -5,7 +5,7 @@ import { expenseCents, formatCents, parseExpense } from './expense-values';
 
 type Request = <T>(path: string, method?: string, body?: unknown) => Promise<T>;
 export function Expenses({ date, request, quickAdd }: {
-  date: string; request: Request; quickAdd?: { date: string; version: number };
+  date: string; request: Request; quickAdd?: { date: string };
 }) {
   const [expenses, setExpenses] = useState<PlannerExpense[]>([]);
   // The editor date is independent of navigation; browsing another day must not

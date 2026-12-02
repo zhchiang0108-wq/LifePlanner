@@ -1,0 +1,31 @@
+{
+  "phase": "green",
+  "baseline": false,
+  "id": "LP-013",
+  "time": "2026-12-02T08:33:08.512Z",
+  "file": "app/acceptance/LP-013.test.ts",
+  "hash": "4d5bcba2cd6b703309f84bf760e101665124f14be3d5dcdca05fa3426c6aa2a5",
+  "expected": "LP-013: mobile home quick actions save expenses, tasks and events and refresh their persisted lists",
+  "result": {
+    "exit": 0,
+    "cases": [
+      {
+        "name": "LP-013: mobile home quick actions save expenses, tasks and events and refresh their persisted lists",
+        "passed": true,
+        "code": null,
+        "message": ""
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "6169ecfd4c181c7e723635851547aefbce7b4764",
+    "runId": "46842034089",
+    "attempt": "1",
+    "id": "LP-013",
+    "phase": "green",
+    "file": "app/acceptance/LP-013.test.ts",
+    "hash": "4d5bcba2cd6b703309f84bf760e101665124f14be3d5dcdca05fa3426c6aa2a5"
+  }
+}

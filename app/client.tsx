@@ -27,14 +27,13 @@ function App() {
   const [editingTask, setEditingTask] = useState<PlannerTask | null>(null);
   const [taskEditorVersion, setTaskEditorVersion] = useState(0);
   const [taskConfirmationToken, setTaskConfirmationToken] = useState<string>();
-  const [quickFocus, setQuickFocus] = useState<{ id: string }>();
-  const [expenseQuickAdd, setExpenseQuickAdd] = useState<{ date: string; version: number }>();
+  const [quickEntry, setQuickEntry] = useState<{ kind: 'expense' | 'task' | 'event'; date: string }>();
   useEffect(() => {
-    if (!quickFocus) return;
-    const field = document.getElementById(quickFocus.id);
+    if (!quickEntry) return;
+    const field = document.getElementById(`${quickEntry.kind}-quick-field`);
     field?.scrollIntoView({ block: 'center' });
     field?.focus({ preventScroll: true });
-  }, [quickFocus]);
+  }, [quickEntry]);
   function editTask(task: PlannerTask) {
     setTaskConfirmationToken(undefined);
     setEditingTask(task); setTaskActive(true); setTaskEditorVersion(v => v + 1); setError('');
@@ -121,9 +120,7 @@ function App() {
     document.getElementById('event-editor')?.scrollIntoView({ block: 'center' });
   }
   function quickAdd(kind: 'expense' | 'task' | 'event') {
-    if (kind === 'expense') {
-      setExpenseQuickAdd(current => ({ date, version: (current?.version ?? 0) + 1 }));
-    } else if (kind === 'task') {
+    if (kind === 'task') {
       if (editingTask) {
         setTaskConfirmationToken(undefined);
         setEditingTask(null);
@@ -131,7 +128,7 @@ function App() {
       }
       setTaskActive(true);
       setError('');
-    } else {
+    } else if (kind === 'event') {
       // Repeated presses keep an unfinished new item; an edited item must
       // become a new one before the quick action can save it.
       if (editing || (!draft.title && !draft.start && !draft.end && !draft.reminderAt && !draft.allDay && !draft.hidden && !recurrence)) {
@@ -140,7 +137,7 @@ function App() {
       setTaskActive(false);
       setError('');
     }
-    setQuickFocus({ id: `${kind}-quick-field` });
+    setQuickEntry({ kind, date });
   }
   function edit(event: PlannerEvent) {
     setConfirmationToken(undefined);
@@ -260,7 +257,7 @@ function App() {
       <li key={task.id} data-testid={`task-${task.id}`}><strong>{task.title}</strong>
         <TaskControls task={task} onEdit={editTask} onComplete={completeTask} />
       </li>)}</ul>{!tasks.some(task => task.start === null) && <p>尚無未排程待辦</p>}</section>
-    <Expenses date={date} request={request} quickAdd={expenseQuickAdd} />
+    <Expenses date={date} request={request} quickAdd={quickEntry?.kind === 'expense' ? quickEntry : undefined} />
     <EventList view={view} date={date} events={events} onEdit={edit} tasks={tasks} onEditTask={editTask} onCompleteTask={completeTask} />
   </>}</main>;
 }
