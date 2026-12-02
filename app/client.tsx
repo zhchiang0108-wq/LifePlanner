@@ -27,6 +27,14 @@ function App() {
   const [editingTask, setEditingTask] = useState<PlannerTask | null>(null);
   const [taskEditorVersion, setTaskEditorVersion] = useState(0);
   const [taskConfirmationToken, setTaskConfirmationToken] = useState<string>();
+  const [quickFocus, setQuickFocus] = useState<{ id: string }>();
+  const [expenseQuickAdd, setExpenseQuickAdd] = useState<{ date: string; version: number }>();
+  useEffect(() => {
+    if (!quickFocus) return;
+    const field = document.getElementById(quickFocus.id);
+    field?.scrollIntoView({ block: 'center' });
+    field?.focus({ preventScroll: true });
+  }, [quickFocus]);
   function editTask(task: PlannerTask) {
     setTaskConfirmationToken(undefined);
     setEditingTask(task); setTaskActive(true); setTaskEditorVersion(v => v + 1); setError('');
@@ -112,6 +120,28 @@ function App() {
     setError('');
     document.getElementById('event-editor')?.scrollIntoView({ block: 'center' });
   }
+  function quickAdd(kind: 'expense' | 'task' | 'event') {
+    if (kind === 'expense') {
+      setExpenseQuickAdd(current => ({ date, version: (current?.version ?? 0) + 1 }));
+    } else if (kind === 'task') {
+      if (editingTask) {
+        setTaskConfirmationToken(undefined);
+        setEditingTask(null);
+        setTaskEditorVersion(v => v + 1);
+      }
+      setTaskActive(true);
+      setError('');
+    } else {
+      // Repeated presses keep an unfinished new item; an edited item must
+      // become a new one before the quick action can save it.
+      if (editing || (!draft.title && !draft.start && !draft.end && !draft.reminderAt && !draft.allDay && !draft.hidden && !recurrence)) {
+        resetEditor(`${date}T09:00`);
+      }
+      setTaskActive(false);
+      setError('');
+    }
+    setQuickFocus({ id: `${kind}-quick-field` });
+  }
   function edit(event: PlannerEvent) {
     setConfirmationToken(undefined);
     const next = event.seriesId && Date.parse(event.start) < Date.now()
@@ -176,6 +206,13 @@ function App() {
       <button>{mode === 'register' ? '註冊' : '登入'}</button>
     </form><a href={mode === 'register' ? '/login' : '/register'}>{mode === 'register' ? '已有帳號，前往登入' : '建立新帳號'}</a>
   </> : <>
+    <section aria-label="快速新增" className="quick-add">
+      <h2>快速新增</h2><div className="quick-add-actions">
+        <button type="button" onClick={() => quickAdd('expense')}>記支出</button>
+        <button type="button" onClick={() => quickAdd('task')}>新增待辦</button>
+        <button type="button" onClick={() => quickAdd('event')}>新增行程</button>
+      </div>
+    </section>
     <p>{email}</p><button onClick={async () => { await request('/api/auth/logout', 'POST'); location.assign('/login'); }}>登出</button>
     <DueReminders events={events} tasks={tasks} />
     <h2>行事曆</h2><div className="calendar-toolbar">
@@ -189,7 +226,7 @@ function App() {
     <label className="confirm"><input type="checkbox" checked={showHidden} onChange={e => setShowHidden(e.target.checked)} />顯示隱藏行程</label>
     <Calendar view={view} date={date} events={events.filter(event => showHidden || !event.hidden)} onCreate={create} onEdit={edit} />
     <h2 id="event-editor">{editing ? '修改行程' : '新增行程'}</h2><p>時間以台北時區（UTC+8）輸入與顯示。點選時間格新增，或點選行程修改與刪除。</p><form onSubmit={save}>
-      <label>行程名稱<input name="title" maxLength={200} required value={draft.title} onFocus={() => setTaskActive(false)} onChange={e => changeDraft({ title: e.target.value })} /></label>
+      <label>行程名稱<input id="event-quick-field" name="title" maxLength={200} required value={draft.title} onFocus={() => setTaskActive(false)} onChange={e => changeDraft({ title: e.target.value })} /></label>
       {!taskActive && <>
       <label>開始時間<input name="start" type="datetime-local" required value={draft.start} onChange={e => changeDraft({ start: e.target.value })} /></label>
       <label>結束時間<input name="end" type="datetime-local" required value={draft.end} onChange={e => changeDraft({ end: e.target.value })} /></label>
@@ -223,7 +260,7 @@ function App() {
       <li key={task.id} data-testid={`task-${task.id}`}><strong>{task.title}</strong>
         <TaskControls task={task} onEdit={editTask} onComplete={completeTask} />
       </li>)}</ul>{!tasks.some(task => task.start === null) && <p>尚無未排程待辦</p>}</section>
-    <Expenses date={date} request={request} />
+    <Expenses date={date} request={request} quickAdd={expenseQuickAdd} />
     <EventList view={view} date={date} events={events} onEdit={edit} tasks={tasks} onEditTask={editTask} onCompleteTask={completeTask} />
   </>}</main>;
 }
