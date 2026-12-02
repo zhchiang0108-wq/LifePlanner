@@ -25,3 +25,7 @@ li { background: white; padding: 16px; margin: 12px 0; border-radius: 8px; overf
 .list-event { background: transparent; color: inherit; text-align: left; width: 100%; }
 button:disabled { opacity: 0.6; cursor: wait; }
 @media (max-width: 480px) { main { padding: 16px; } form { padding: 16px; } }
+
+.quick-add { margin-bottom: 24px; }
+.quick-add-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.quick-add-actions button { min-height: 48px; padding: 12px 8px; }

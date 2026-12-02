@@ -41,7 +41,7 @@ export function TaskEditor({ editing, active, onActivate, onCancel, onSave, onCo
   }
   return <section aria-label="待辦編輯" id="task-editor"><h2>{editing ? '修改待辦' : '新增待辦'}</h2>
     <form onSubmit={save} onFocus={onActivate}>
-      <label>待辦名稱<input required maxLength={200} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
+      <label>待辦名稱<input id="task-quick-field" required maxLength={200} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
       {active && <><p>時間以台北時區輸入；起訖皆留空可建立未排程待辦。</p>
         <label>開始時間<input type="datetime-local" value={draft.start} onChange={e => setDraft({ ...draft, start: e.target.value, confirmOverlap: false })} /></label>
         <label>結束時間<input type="datetime-local" value={draft.end} onChange={e => setDraft({ ...draft, end: e.target.value, confirmOverlap: false })} /></label>

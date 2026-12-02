@@ -4,7 +4,9 @@ import { datesForView } from './calendar';
 import { expenseCents, formatCents, parseExpense } from './expense-values';
 
 type Request = <T>(path: string, method?: string, body?: unknown) => Promise<T>;
-export function Expenses({ date, request }: { date: string; request: Request }) {
+export function Expenses({ date, request, quickAdd }: {
+  date: string; request: Request; quickAdd?: { date: string };
+}) {
   const [expenses, setExpenses] = useState<PlannerExpense[]>([]);
   // The editor date is independent of navigation; browsing another day must not
   // silently move an expense that the user has already started entering.
@@ -12,6 +14,11 @@ export function Expenses({ date, request }: { date: string; request: Request }) 
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (!quickAdd) return;
+    // Explicit quick entry follows the selected date only before typing starts.
+    setDraft(current => current.amount || current.category ? current : { ...current, date: quickAdd.date });
+  }, [quickAdd]);
   useEffect(() => {
     let active = true;
     void request<PlannerExpense[]>('/api/expenses').then(rows => {
@@ -42,7 +49,7 @@ export function Expenses({ date, request }: { date: string; request: Request }) 
       <form onSubmit={save}>
         <fieldset disabled={saving}>
           <legend>新增支出</legend>
-          <label>支出金額<input name="expenseAmount" type="text" inputMode="decimal" required maxLength={19} value={draft.amount} onChange={e => setDraft(current => ({ ...current, amount: e.target.value }))} /></label>
+          <label>支出金額<input id="expense-quick-field" name="expenseAmount" type="text" inputMode="decimal" required maxLength={19} value={draft.amount} onChange={e => setDraft(current => ({ ...current, amount: e.target.value }))} /></label>
           <label>支出類別<input name="expenseCategory" required maxLength={200} value={draft.category} onChange={e => setDraft(current => ({ ...current, category: e.target.value }))} /></label>
           <label>支出日期<input name="expenseDate" type="date" required value={draft.date} onChange={e => setDraft(current => ({ ...current, date: e.target.value }))} /></label>
           <button disabled={!loaded || saving}>儲存支出</button>
