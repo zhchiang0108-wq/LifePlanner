@@ -1,0 +1,31 @@
+{
+  "phase": "red",
+  "baseline": false,
+  "id": "LP-014",
+  "time": "2026-12-03T02:22:47.825Z",
+  "file": "app/acceptance/LP-014.test.ts",
+  "hash": "43bf4b852d3c648edb16a443aa8a0c383fed4d9f17c1d6e097921c7483e2eb68",
+  "expected": "LP-014: today overview links persisted items and follows Taipei reminders, midnight and quick expenses independently of calendar selection",
+  "result": {
+    "exit": 1,
+    "cases": [
+      {
+        "name": "LP-014: today overview links persisted items and follows Taipei reminders, midnight and quick expenses independently of calendar selection",
+        "passed": false,
+        "code": "ERR_ASSERTION",
+        "message": "AssertionError: The home must expose today overview: expected +0 to be 1 // Object.is equality\n    at /home/runner/work/LifePlanner/LifePlanner/app/acceptance/LP-014.test.ts:93:75\n    at file:///home/runner/work/LifePlanner/LifePlanner/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20"
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "04f399539ef638252a38c4c668dcec9ace5ab17d",
+    "runId": "47019120122",
+    "attempt": "1",
+    "id": "LP-014",
+    "phase": "red",
+    "file": "app/acceptance/LP-014.test.ts",
+    "hash": "43bf4b852d3c648edb16a443aa8a0c383fed4d9f17c1d6e097921c7483e2eb68"
+  }
+}
