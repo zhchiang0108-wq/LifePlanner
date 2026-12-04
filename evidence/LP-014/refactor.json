@@ -1,0 +1,31 @@
+{
+  "phase": "refactor",
+  "baseline": false,
+  "id": "LP-014",
+  "time": "2026-12-04T08:20:10.618Z",
+  "file": "app/acceptance/LP-014.test.ts",
+  "hash": "43bf4b852d3c648edb16a443aa8a0c383fed4d9f17c1d6e097921c7483e2eb68",
+  "expected": "LP-014: today overview links persisted items and follows Taipei reminders, midnight and quick expenses independently of calendar selection",
+  "result": {
+    "exit": 0,
+    "cases": [
+      {
+        "name": "LP-014: today overview links persisted items and follows Taipei reminders, midnight and quick expenses independently of calendar selection",
+        "passed": true,
+        "code": null,
+        "message": ""
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "985fdbddee0ea6d35814d3e9462e5ce587c6991c",
+    "runId": "47296344507",
+    "attempt": "1",
+    "id": "LP-014",
+    "phase": "refactor",
+    "file": "app/acceptance/LP-014.test.ts",
+    "hash": "43bf4b852d3c648edb16a443aa8a0c383fed4d9f17c1d6e097921c7483e2eb68"
+  }
+}
