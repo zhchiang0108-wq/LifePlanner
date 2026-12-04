@@ -29,3 +29,8 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .quick-add { margin-bottom: 24px; }
 .quick-add-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .quick-add-actions button { min-height: 48px; padding: 12px 8px; }
+
+.today-overview { margin-bottom: 24px; }
+.overview-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.overview-cards > section { background: white; border: 1px solid #d4e0d8; border-radius: 12px; padding: 16px; overflow-wrap: anywhere; }
+.today-overview li button { display: block; margin-top: 8px; }

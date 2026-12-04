@@ -4,14 +4,13 @@ import { datesForView } from './calendar';
 import { expenseCents, formatCents, parseExpense } from './expense-values';
 
 type Request = <T>(path: string, method?: string, body?: unknown) => Promise<T>;
-export function Expenses({ date, request, quickAdd }: {
+export function Expenses({ date, request, quickAdd, expenses, loaded, onSaved }: {
   date: string; request: Request; quickAdd?: { date: string };
+  expenses: PlannerExpense[]; loaded: boolean; onSaved(expense: PlannerExpense): void;
 }) {
-  const [expenses, setExpenses] = useState<PlannerExpense[]>([]);
   // The editor date is independent of navigation; browsing another day must not
   // silently move an expense that the user has already started entering.
   const [draft, setDraft] = useState<ExpenseInput>(() => ({ amount: '', category: '', date }));
-  const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -19,13 +18,6 @@ export function Expenses({ date, request, quickAdd }: {
     // Explicit quick entry follows the selected date only before typing starts.
     setDraft(current => current.amount || current.category ? current : { ...current, date: quickAdd.date });
   }, [quickAdd]);
-  useEffect(() => {
-    let active = true;
-    void request<PlannerExpense[]>('/api/expenses').then(rows => {
-      if (active) { setExpenses(rows); setLoaded(true); }
-    }).catch((e: Error) => { if (active) setError(e.message); });
-    return () => { active = false; };
-  }, [request]);
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!loaded || saving) return;
@@ -35,7 +27,7 @@ export function Expenses({ date, request, quickAdd }: {
     setSaving(true);
     try {
       const saved = await request<PlannerExpense>('/api/expenses', 'POST', input);
-      setExpenses(current => [...current, saved]);
+      onSaved(saved);
       setDraft(current => ({ ...current, amount: '', category: '' }));
     } catch (e) { setError((e as Error).message); }
     finally { setSaving(false); }
@@ -56,7 +48,7 @@ export function Expenses({ date, request, quickAdd }: {
         </fieldset>
       </form>
     </section>
-    <section aria-label="支出清單"><h2>支出清單</h2><p>{date}</p>
+    <section id="expense-list" tabIndex={-1} aria-label="支出清單"><h2>支出清單</h2><p>{date}</p>
       <ul>{day.map(expense => <li key={expense.id}>{expense.amount} — {expense.category} — {expense.date}</li>)}</ul>
       {loaded && !day.length && <p>當日尚無支出</p>}
     </section>

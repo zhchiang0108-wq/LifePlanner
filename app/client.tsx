@@ -1,9 +1,9 @@
 import React, { useEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerTask, TaskInput, ApiError } from './shared';
+import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerExpense, PlannerTask, TaskInput, ApiError } from './shared';
 import './style.css';
 import { Calendar, localTime, toInstant, shiftDate } from './calendar';
-import { DueReminders } from './due-reminders';
+import { TodayOverview, type SourceStatus } from './today-overview';
 import { Expenses } from './expenses';
 import { EventList } from './event-list';
 import { TaskEditor, TaskControls } from './task-editor';
@@ -23,6 +23,10 @@ function App() {
   const [error, setError] = useState('');
   const [events, setEvents] = useState<PlannerEvent[]>([]);
   const [tasks, setTasks] = useState<PlannerTask[]>([]);
+  const [expenses, setExpenses] = useState<PlannerExpense[]>([]);
+  const [eventsStatus, setEventsStatus] = useState<SourceStatus>('loading');
+  const [tasksStatus, setTasksStatus] = useState<SourceStatus>('loading');
+  const [expensesStatus, setExpensesStatus] = useState<SourceStatus>('loading');
   const [taskActive, setTaskActive] = useState(false);
   const [editingTask, setEditingTask] = useState<PlannerTask | null>(null);
   const [taskEditorVersion, setTaskEditorVersion] = useState(0);
@@ -155,8 +159,9 @@ function App() {
   useEffect(() => {
     if (isAuthPage) return;
     void request<AuthResponse>('/api/auth/me').then(result => setEmail(result.user.email)).catch(() => location.assign('/login'));
-    void request<PlannerEvent[]>('/api/events').then(setEvents).catch(e => setError(e.message));
-    void request<PlannerTask[]>('/api/tasks').then(setTasks).catch(e => setError(e.message));
+    void request<PlannerEvent[]>('/api/events').then(rows => { setEvents(rows); setEventsStatus('ready'); }).catch(e => { setEventsStatus('error'); setError(e.message); });
+    void request<PlannerTask[]>('/api/tasks').then(rows => { setTasks(rows); setTasksStatus('ready'); }).catch(e => { setTasksStatus('error'); setError(e.message); });
+    void request<PlannerExpense[]>('/api/expenses').then(rows => { setExpenses(rows); setExpensesStatus('ready'); }).catch(e => { setExpensesStatus('error'); setError(e.message); });
   }, [isAuthPage]);
   async function authenticate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setError('');
@@ -210,8 +215,10 @@ function App() {
         <button type="button" onClick={() => quickAdd('event')}>新增行程</button>
       </div>
     </section>
+    <TodayOverview events={events} tasks={tasks} expenses={expenses} onEditEvent={edit} onEditTask={editTask}
+      status={{ events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus }}
+      onViewExpenses={today => { setDate(today); const list = document.getElementById('expense-list'); list?.scrollIntoView({ block: 'center' }); list?.focus({ preventScroll: true }); }} />
     <p>{email}</p><button onClick={async () => { await request('/api/auth/logout', 'POST'); location.assign('/login'); }}>登出</button>
-    <DueReminders events={events} tasks={tasks} />
     <h2>行事曆</h2><div className="calendar-toolbar">
       <button type="button" aria-pressed={view === '日'} onClick={() => setView('日')}>日</button>
       <button type="button" aria-pressed={view === '週'} onClick={() => setView('週')}>週</button>
@@ -257,7 +264,8 @@ function App() {
       <li key={task.id} data-testid={`task-${task.id}`}><strong>{task.title}</strong>
         <TaskControls task={task} onEdit={editTask} onComplete={completeTask} />
       </li>)}</ul>{!tasks.some(task => task.start === null) && <p>尚無未排程待辦</p>}</section>
-    <Expenses date={date} request={request} quickAdd={quickEntry?.kind === 'expense' ? quickEntry : undefined} />
+    <Expenses date={date} request={request} expenses={expenses} loaded={expensesStatus === 'ready'}
+      onSaved={expense => setExpenses(current => [...current, expense])} quickAdd={quickEntry?.kind === 'expense' ? quickEntry : undefined} />
     <EventList view={view} date={date} events={events} onEdit={edit} tasks={tasks} onEditTask={editTask} onCompleteTask={completeTask} />
   </>}</main>;
 }
