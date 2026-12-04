@@ -1,29 +1,36 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import type { PlannerEvent, PlannerTask } from './shared';
+import { useOverviewClock } from './overview-clock';
 
-export function DueReminders({ events, tasks }: { events: PlannerEvent[]; tasks: PlannerTask[] }) {
-  const reminders = useMemo(() => [...events, ...tasks].flatMap(item =>
-    item.reminderAt ? [{ id: item.id, title: item.title, at: Date.parse(item.reminderAt) }] : []
-  ).sort((a, b) => a.at - b.at), [events, tasks]);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    let timer: number;
-    function update() {
-      window.clearTimeout(timer);
-      const current = Date.now();
-      setNow(current);
-      const next = reminders.find(item => item.at > current);
-      if (next) timer = window.setTimeout(update, Math.min(next.at - current, 2_147_483_647));
-    }
-    update();
-    document.addEventListener('visibilitychange', update);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', update);
-    };
-  }, [reminders]);
+export function plannerReminders(events: PlannerEvent[], tasks: PlannerTask[]) {
+  return [
+    ...events.flatMap(event => event.reminderAt ? [{ key: `event-${event.id}`, title: event.title, at: Date.parse(event.reminderAt), event, task: undefined }] : []),
+    ...tasks.flatMap(task => task.reminderAt ? [{ key: `task-${task.id}`, title: task.title, at: Date.parse(task.reminderAt), event: undefined, task }] : []),
+  ].sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
+}
+
+type EditReminderProps = {
+  onEditEvent?(event: PlannerEvent): void; onEditTask?(task: PlannerTask): void;
+};
+
+export function DueReminders({ events, tasks, onEditEvent, onEditTask }: {
+  events: PlannerEvent[]; tasks: PlannerTask[];
+} & EditReminderProps) {
+  const reminders = useMemo(() => plannerReminders(events, tasks), [events, tasks]);
+  const boundaries = useMemo(() => reminders.map(item => item.at), [reminders]);
+  const now = useOverviewClock(boundaries);
+  return <DueReminderList reminders={reminders} now={now} onEditEvent={onEditEvent} onEditTask={onEditTask} />;
+}
+
+export function DueReminderList({ reminders, now, onEditEvent, onEditTask }: {
+  reminders: ReturnType<typeof plannerReminders>; now: number;
+} & EditReminderProps) {
   const due = reminders.filter(item => item.at <= now);
   return <section aria-label="到期提醒"><h2>到期提醒</h2>
-    <ul aria-live="polite">{due.map(item => <li key={item.id}>{item.title}</li>)}</ul>
+    <ul aria-live="polite">{due.map(item => <li key={item.key}>{item.event && onEditEvent
+      ? <button type="button" className="list-event" aria-label={`編輯提醒 ${item.title}`} onClick={() => onEditEvent(item.event)}>{item.title}</button>
+      : item.task && onEditTask
+        ? <button type="button" className="list-event" aria-label={`編輯提醒 ${item.title}`} onClick={() => onEditTask(item.task)}>{item.title}</button>
+        : item.title}</li>)}</ul>
   </section>;
 }
