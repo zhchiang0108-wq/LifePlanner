@@ -9,14 +9,22 @@ export function plannerReminders(events: PlannerEvent[], tasks: PlannerTask[]) {
   ].sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
 }
 
-export function DueReminders({ events, tasks, now: suppliedNow, onEditEvent, onEditTask }: {
-  events: PlannerEvent[]; tasks: PlannerTask[]; now?: number;
+type EditReminderProps = {
   onEditEvent?(event: PlannerEvent): void; onEditTask?(task: PlannerTask): void;
-}) {
+};
+
+export function DueReminders({ events, tasks, onEditEvent, onEditTask }: {
+  events: PlannerEvent[]; tasks: PlannerTask[];
+} & EditReminderProps) {
   const reminders = useMemo(() => plannerReminders(events, tasks), [events, tasks]);
   const boundaries = useMemo(() => reminders.map(item => item.at), [reminders]);
-  const clock = useOverviewClock(boundaries, false, suppliedNow === undefined);
-  const now = suppliedNow ?? clock;
+  const now = useOverviewClock(boundaries);
+  return <DueReminderList reminders={reminders} now={now} onEditEvent={onEditEvent} onEditTask={onEditTask} />;
+}
+
+export function DueReminderList({ reminders, now, onEditEvent, onEditTask }: {
+  reminders: ReturnType<typeof plannerReminders>; now: number;
+} & EditReminderProps) {
   const due = reminders.filter(item => item.at <= now);
   return <section aria-label="到期提醒"><h2>到期提醒</h2>
     <ul aria-live="polite">{due.map(item => <li key={item.key}>{item.event && onEditEvent

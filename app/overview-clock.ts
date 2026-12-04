@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 
 // Re-arm from the current clock after data changes or a suspended tab resumes.
-export function useOverviewClock(boundaries: number[], daily = false, enabled = true) {
+export function useOverviewClock(boundaries: number[], daily = false) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    if (!enabled) return;
     let timer: number;
     function update() {
       window.clearTimeout(timer);
@@ -20,6 +19,6 @@ export function useOverviewClock(boundaries: number[], daily = false, enabled = 
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', update);
     };
-  }, [boundaries, daily, enabled]);
+  }, [boundaries, daily]);
   return now;
 }

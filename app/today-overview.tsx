@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import type { PlannerEvent, PlannerExpense, PlannerTask } from './shared';
 import { localTime, toInstant } from './calendar';
-import { DueReminders, plannerReminders } from './due-reminders';
+import { DueReminderList, plannerReminders } from './due-reminders';
 import { expenseCents, formatCents } from './expense-values';
 import { useOverviewClock } from './overview-clock';
 
@@ -53,7 +53,7 @@ export function TodayOverview({ events, tasks, expenses, status, onEditEvent, on
         <button type="button" onClick={() => onViewExpenses(today)}>查看今日支出</button>
       </section>
     </div>
-    <DueReminders events={events} tasks={tasks} now={now} onEditEvent={onEditEvent} onEditTask={onEditTask} />
+    <DueReminderList reminders={reminders} now={now} onEditEvent={onEditEvent} onEditTask={onEditTask} />
     {sourceMessage(status.events, '行程到期提醒')}{sourceMessage(status.tasks, '待辦到期提醒')}
   </section>;
 }
