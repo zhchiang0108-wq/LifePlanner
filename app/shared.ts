@@ -6,6 +6,7 @@ export interface EventInput { recurrence?: WeeklyRecurrence; reminderAt?: string
 export interface PlannerEvent extends EventInput { id: string; hidden: boolean; seriesId?: string }
 export interface TaskInput { reminderAt?: string | null; title: string; start: string | null; end: string | null; completed?: boolean; confirmOverlap?: boolean; confirmationToken?: string }
 export interface TaskPatch extends Partial<TaskInput> {}
+export interface TaskDeferWeekInput { weekStart: string; taskIds: string[]; confirmOverlap?: boolean; confirmationToken?: string }
 export interface PlannerTask extends TaskInput { id: string; completed: boolean }
 export interface ApiError { error: string; conflicts?: (PlannerEvent | PlannerTask)[]; confirmationToken?: string }
 

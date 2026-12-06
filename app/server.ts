@@ -4,7 +4,7 @@ import { build } from 'esbuild';
 import { randomBytes, randomUUID, scrypt as scryptCallback, timingSafeEqual, createHash, createHmac } from 'node:crypto';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerTask, TaskInput, TaskPatch, User, PlannerExpense } from './shared';
+import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerTask, TaskInput, TaskPatch, TaskDeferWeekInput, User, PlannerExpense } from './shared';
 import { parseExpense } from './expense-values.ts';
 import { InvalidRecurrence, taipeiDate, validRecurrence, weeklyOccurrences } from './recurrence.ts';
 
@@ -291,6 +291,64 @@ export async function startApp(options: { databaseUrl: string; port?: number; ho
       const conflicts = await findConflicts(pool, res.locals.user.id, input, kind, id);
       res.json(conflictResponse(req, res, input, conflicts,
         id ? 'PATCH' : 'POST', `/api/${kind}${id ? `/${id}` : ''}`));
+    });
+    app.post('/api/tasks/defer-week', async (req, res) => {
+      const input = req.body as TaskDeferWeekInput | undefined;
+      const week = typeof input?.weekStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input.weekStart)
+        ? Date.parse(input.weekStart + 'T00:00:00Z') : NaN;
+      if (!input || Array.isArray(input) || !Number.isFinite(week) ||
+        new Date(week).toISOString().slice(0, 10) !== input.weekStart || new Date(week).getUTCFullYear() < 1 ||
+        new Date(week).getUTCDay() !== 1 || !Array.isArray(input.taskIds) || !input.taskIds.length ||
+        !input.taskIds.every(id => typeof id === 'string' && uuidPattern.test(id)) ||
+        new Set(input.taskIds.map(id => id.toLowerCase())).size !== input.taskIds.length ||
+        (input.confirmOverlap !== undefined && typeof input.confirmOverlap !== 'boolean') ||
+        (input.confirmationToken !== undefined && typeof input.confirmationToken !== 'string')) {
+        res.status(400).json({ error: '請選擇有效的週一日期與不重複的待辦' }); return;
+      }
+      const ids = input.taskIds.map(id => id.toLowerCase()).sort();
+      const weekStart = week - 8 * 3600_000;
+      const shift = 7 * 86400_000;
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE', [res.locals.user.id]);
+        const selected = await client.query<TaskRow>('SELECT id,title,starts_at,ends_at,completed,reminder_at FROM tasks WHERE user_id=$1 AND id=ANY($2::uuid[]) ORDER BY id', [res.locals.user.id, ids]);
+        // Membership follows the scheduled start in Taipei, even for cross-week ranges.
+        // Re-read under the shared writer lock: stale, completed and repeated moves fail as a batch.
+        if (selected.rows.length !== ids.length || selected.rows.some(row => row.completed || !row.starts_at || !row.ends_at ||
+          row.starts_at.getTime() < weekStart || row.starts_at.getTime() >= weekStart + shift)) {
+          await client.query('ROLLBACK'); res.status(409).json({ error: '選取的待辦已變更，請重新選擇本週未完成待辦' }); return;
+        }
+        const previous = selected.rows.map(toPlannerTask);
+        const moved = previous.map(task => ({ ...task,
+          start: new Date(Date.parse(task.start!) + shift).toISOString(),
+          end: new Date(Date.parse(task.end!) + shift).toISOString(),
+          ...(task.reminderAt && { reminderAt: new Date(Date.parse(task.reminderAt) + shift).toISOString() }),
+        }));
+        const overlap = 'EXISTS (SELECT 1 FROM unnest($2::timestamptz[],$3::timestamptz[]) AS slots(start_time,end_time) WHERE starts_at<slots.end_time AND ends_at>slots.start_time)';
+        const starts = moved.map(task => task.start);
+        const ends = moved.map(task => task.end);
+        const events = await client.query<EventRow>(`SELECT ${eventColumns} FROM events WHERE user_id=$1 AND ${overlap} ORDER BY starts_at,id`, [res.locals.user.id, starts, ends]);
+        const tasks = await client.query<TaskRow>(`SELECT id,title,starts_at,ends_at,completed,reminder_at FROM tasks WHERE user_id=$1 AND NOT (id=ANY($4::uuid[])) AND ${overlap} ORDER BY starts_at,id`, [res.locals.user.id, starts, ends, ids]);
+        // Include overlapping target ranges from the same selection in the disclosure.
+        const internal = moved.filter((task, index) => moved.some((other, otherIndex) => index !== otherIndex &&
+          Date.parse(task.start) < Date.parse(other.end) && Date.parse(task.end) > Date.parse(other.start)));
+        const conflicts = [...events.rows.map(toPlannerEvent), ...tasks.rows.map(toPlannerTask), ...internal];
+        if (conflicts.length) {
+          const response = conflictResponse(req, res, moved[0], conflicts, req.method, req.path,
+            [input.weekStart, previous, moved, conflicts]);
+          if (!(input.confirmOverlap && input.confirmationToken === response.confirmationToken)) {
+            await client.query('ROLLBACK'); res.status(409).json(response); return;
+          }
+        }
+        // Change only times on the locked latest rows, preserving identity and all other fields.
+        const result = await client.query<TaskRow>(`UPDATE tasks SET starts_at=starts_at+interval '168 hours',
+          ends_at=ends_at+interval '168 hours',reminder_at=reminder_at+interval '168 hours'
+          WHERE user_id=$1 AND id=ANY($2::uuid[]) RETURNING id,title,starts_at,ends_at,completed,reminder_at`, [res.locals.user.id, ids]);
+        await client.query('COMMIT');
+        res.json(result.rows.sort((a, b) => a.id.localeCompare(b.id)).map(toPlannerTask));
+      } catch (error) { await client.query('ROLLBACK'); throw error; }
+      finally { client.release(); }
     });
     app.post('/api/tasks', saveTask);
     app.patch('/api/tasks/:id', saveTask);

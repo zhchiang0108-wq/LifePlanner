@@ -7,6 +7,7 @@ import { TodayOverview, type SourceStatus } from './today-overview';
 import { Expenses } from './expenses';
 import { EventList } from './event-list';
 import { TaskEditor, TaskControls } from './task-editor';
+import { WeeklyReview } from './weekly-review';
 
 class RequestError extends Error {
   constructor(public data: ApiError) { super(data.error); }
@@ -219,6 +220,14 @@ function App() {
       status={{ events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus }}
       onViewExpenses={today => { setDate(today); const list = document.getElementById('expense-list'); list?.scrollIntoView({ block: 'center' }); list?.focus({ preventScroll: true }); }} />
     <p>{email}</p><button onClick={async () => { await request('/api/auth/logout', 'POST'); location.assign('/login'); }}>登出</button>
+    <WeeklyReview date={date} tasks={tasks} expenses={expenses} status={{ tasks: tasksStatus, expenses: expensesStatus }}
+      onDateChange={setDate} onEditTask={editTask}
+      onDefer={async input => {
+        const updated = await request<PlannerTask[]>('/api/tasks/defer-week', 'POST', input);
+        const replacements = new Map(updated.map(task => [task.id, task]));
+        setTasks(current => current.map(task => replacements.get(task.id) ?? task));
+      }}
+      onReloadTasks={async () => { setTasks(await request<PlannerTask[]>('/api/tasks')); }} />
     <h2>行事曆</h2><div className="calendar-toolbar">
       <button type="button" aria-pressed={view === '日'} onClick={() => setView('日')}>日</button>
       <button type="button" aria-pressed={view === '週'} onClick={() => setView('週')}>週</button>
