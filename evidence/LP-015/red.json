@@ -1,0 +1,31 @@
+{
+  "phase": "red",
+  "baseline": false,
+  "id": "LP-015",
+  "time": "2026-12-06T14:43:02.589Z",
+  "file": "app/acceptance/LP-015.test.ts",
+  "hash": "79abbb6f30df79b68efae50175273e85cc8ec3ca0d1eeda1d7701d8db4ecce46",
+  "expected": "LP-015: selected Taipei week reviews tasks and exact category expenses and postpones only selected unfinished tasks persistently",
+  "result": {
+    "exit": 1,
+    "cases": [
+      {
+        "name": "LP-015: selected Taipei week reviews tasks and exact category expenses and postpones only selected unfinished tasks persistently",
+        "passed": false,
+        "code": "ERR_ASSERTION",
+        "message": "AssertionError: The planner must expose weekly review: expected +0 to be 1 // Object.is equality\n    at /home/runner/work/LifePlanner/LifePlanner/app/acceptance/LP-015.test.ts:83:75\n    at file:///home/runner/work/LifePlanner/LifePlanner/node_modules/@vitest/runner/dist/chunk-hooks.js:752:20"
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "f08b4b23c95baddf1ed596d426fc101cad1b426a",
+    "runId": "47662426170",
+    "attempt": "1",
+    "id": "LP-015",
+    "phase": "red",
+    "file": "app/acceptance/LP-015.test.ts",
+    "hash": "79abbb6f30df79b68efae50175273e85cc8ec3ca0d1eeda1d7701d8db4ecce46"
+  }
+}
