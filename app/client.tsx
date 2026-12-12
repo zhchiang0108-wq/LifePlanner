@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerExpense, PlannerTask, TaskInput, ApiError } from './shared';
 import './style.css';
 import { Calendar, localTime, toInstant, shiftDate } from './calendar';
-import { TodayOverview, type SourceStatus } from './today-overview';
+import { TodayOverview } from './today-overview';
+import type { SourceStatus } from './source-status';
 import { Expenses } from './expenses';
 import { EventList } from './event-list';
 import { TaskEditor, TaskControls } from './task-editor';
@@ -202,6 +203,7 @@ function App() {
     } catch (e) { setError((e as Error).message); }
     finally { setSaving(false); }
   }
+  const sourceStatus = { events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus };
   return <main><h1>Life Planner</h1>{error && <p role="alert">{error}</p>}{isAuthPage ? <>
     <h2>{mode === 'register' ? '建立帳號' : '登入帳號'}</h2>
     <form onSubmit={authenticate}>
@@ -218,12 +220,12 @@ function App() {
       </div>
     </section>
     <TodayOverview events={events} tasks={tasks} expenses={expenses} onEditEvent={edit} onEditTask={editTask}
-      status={{ events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus }}
+      status={sourceStatus}
       onViewExpenses={today => { setDate(today); const list = document.getElementById('expense-list'); list?.scrollIntoView({ block: 'center' }); list?.focus({ preventScroll: true }); }} />
     <SearchFilters events={events} tasks={tasks} expenses={expenses} onEditEvent={edit} onEditTask={editTask}
-      status={{ events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus }} />
+      status={sourceStatus} />
     <p>{email}</p><button onClick={async () => { await request('/api/auth/logout', 'POST'); location.assign('/login'); }}>登出</button>
-    <WeeklyReview date={date} tasks={tasks} expenses={expenses} status={{ tasks: tasksStatus, expenses: expensesStatus }}
+    <WeeklyReview date={date} tasks={tasks} expenses={expenses} status={sourceStatus}
       onDateChange={setDate} onEditTask={editTask}
       onDefer={async input => {
         const updated = await request<PlannerTask[]>('/api/tasks/defer-week', 'POST', input);

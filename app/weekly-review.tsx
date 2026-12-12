@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ApiError, PlannerExpense, PlannerTask, TaskDeferWeekInput } from './shared';
 import { datesForView, localTime, shiftDate } from './calendar';
 import { expenseCents, formatCents } from './expense-values';
-import type { SourceStatus } from './today-overview';
+import { sourceMessage, type SourceStatus } from './source-status';
 
 export function WeeklyReview({ date, tasks, expenses, status, onDateChange, onEditTask, onDefer, onReloadTasks }: {
   date: string; tasks: PlannerTask[]; expenses: PlannerExpense[];
@@ -66,9 +66,6 @@ export function WeeklyReview({ date, tasks, expenses, status, onDateChange, onEd
         }
       }
     } finally { setPending(false); }
-  }
-  function sourceMessage(value: SourceStatus, name: string) {
-    return value !== 'ready' && <p role="status">{name}{value === 'loading' ? '載入中…' : '暫時無法載入'}</p>;
   }
   function taskRows(rows: PlannerTask[], selectable: boolean) {
     return <ul>{rows.map(task => <li key={task.id}>

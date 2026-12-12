@@ -1,12 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { localTime } from './calendar';
 import type { PlannerEvent, PlannerExpense, PlannerTask } from './shared';
-import type { SourceStatus } from './today-overview';
-
-function sourceMessage(status: SourceStatus, name: string) {
-  if (status === 'ready') return null;
-  return <p role="status">{name}{status === 'loading' ? '載入中…' : '暫時無法載入'}</p>;
-}
+import { sourceMessage, type SourceStatus } from './source-status';
 
 function scheduleTime(start: string | null, end: string | null) {
   if (!start || !end) return '未排程';
@@ -30,7 +25,8 @@ export function SearchFilters({ events, tasks, expenses, status, onEditEvent, on
   const matchingEvents = query ? events.filter(titleMatches) : [];
   const matchingTasks = query ? tasks.filter(titleMatches) : [];
   const hasSearchResults = matchingEvents.length > 0 || matchingTasks.length > 0;
-  const categories = [...new Set(expenses.map(expense => expense.category))].sort((a, b) => a.localeCompare(b, 'zh-TW'));
+  const categories = useMemo(() => [...new Set(expenses.map(expense => expense.category))]
+    .sort((a, b) => a.localeCompare(b, 'zh-TW')), [expenses]);
   const hasExpenseFilters = Boolean(expenseDate || expenseCategory);
   const matchingExpenses = hasExpenseFilters ? expenses.filter(expense =>
     (!expenseDate || expense.date === expenseDate) && (!expenseCategory || expense.category === expenseCategory))
