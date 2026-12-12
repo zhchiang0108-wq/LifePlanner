@@ -27,9 +27,14 @@ function main() {
   let [action = 'status', requestedId, requestedPhase, baseline] = process.argv.slice(2);
   if (action === 'ci') {
     if (process.env.GITHUB_EVENT_NAME === 'push') {
-      const ref = /^tdd\/(LP-[0-9]{3})\/(red|green|refactor)$/.exec(process.env.GITHUB_REF_NAME ?? '');
+      const ref = /^tdd\/(LP-[0-9]{3})\/(red(?:-existing)?|green|refactor)$/.exec(process.env.GITHUB_REF_NAME ?? '');
       if (!ref) throw Error('Invalid stage branch');
       [, requestedId, requestedPhase] = ref;
+      baseline = undefined;
+      if (requestedPhase === 'red-existing') {
+        requestedPhase = 'red';
+        baseline = '--allow-existing';
+      }
     } else if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
       requestedId = process.env.CASE_ID;
       requestedPhase = process.env.PHASE;
