@@ -1,0 +1,31 @@
+{
+  "phase": "green",
+  "baseline": false,
+  "id": "LP-017",
+  "time": "2026-12-12T18:38:19.171Z",
+  "file": "app/acceptance/LP-017.test.ts",
+  "hash": "ff18879bf0199c1f048ff638323a279c8e2865cc88361e7a731c6d9fa8941261",
+  "expected": "LP-017: desktop and Android browser sessions share planner writes after reload and isolate another account",
+  "result": {
+    "exit": 0,
+    "cases": [
+      {
+        "name": "LP-017: desktop and Android browser sessions share planner writes after reload and isolate another account",
+        "passed": true,
+        "code": null,
+        "message": ""
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "4d29c05ea1a9785465a72aee45a5decb29d8c6ba",
+    "runId": "49010969698",
+    "attempt": "1",
+    "id": "LP-017",
+    "phase": "green",
+    "file": "app/acceptance/LP-017.test.ts",
+    "hash": "ff18879bf0199c1f048ff638323a279c8e2865cc88361e7a731c6d9fa8941261"
+  }
+}
