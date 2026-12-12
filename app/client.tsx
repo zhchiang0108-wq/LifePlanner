@@ -227,7 +227,12 @@ function App() {
         const replacements = new Map(updated.map(task => [task.id, task]));
         setTasks(current => current.map(task => replacements.get(task.id) ?? task));
       }}
-      onReloadTasks={async () => { setTasks(await request<PlannerTask[]>('/api/tasks')); }} />
+      onReloadTasks={async () => {
+        try {
+          setTasks(await request<PlannerTask[]>('/api/tasks'));
+          setTasksStatus('ready');
+        } catch (cause) { setTasksStatus('error'); throw cause; }
+      }} />
     <h2>行事曆</h2><div className="calendar-toolbar">
       <button type="button" aria-pressed={view === '日'} onClick={() => setView('日')}>日</button>
       <button type="button" aria-pressed={view === '週'} onClick={() => setView('週')}>週</button>

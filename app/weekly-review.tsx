@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { ApiError, PlannerExpense, PlannerTask, TaskDeferWeekInput } from './shared';
-import { localTime, shiftDate } from './calendar';
+import { datesForView, localTime, shiftDate } from './calendar';
 import { expenseCents, formatCents } from './expense-values';
 import type { SourceStatus } from './today-overview';
 
@@ -10,9 +10,10 @@ export function WeeklyReview({ date, tasks, expenses, status, onDateChange, onEd
   onDateChange(date: string): void; onEditTask(task: PlannerTask): void;
   onDefer(input: TaskDeferWeekInput): Promise<void>; onReloadTasks(): Promise<void>;
 }) {
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  const weekStart = shiftDate(date, -((weekday + 6) % 7));
-  const nextWeek = shiftDate(weekStart, 7);
+  const days = datesForView('週', date);
+  const weekStart = days[0]!;
+  const weekEnd = days[6]!;
+  const nextWeek = shiftDate(weekEnd, 1);
   // A scheduled task belongs to its start date, including cross-midnight tasks.
   const scheduled = tasks.filter(task => {
     const start = task.start && localTime(task.start).slice(0, 10);
@@ -33,13 +34,13 @@ export function WeeklyReview({ date, tasks, expenses, status, onDateChange, onEd
   const [token, setToken] = useState<string>();
   const [confirmed, setConfirmed] = useState(false);
   // An old response must not disclose conflicts for a different week or selection.
-  const context = useRef({ weekStart, tasks, expenses });
-  if (context.current.weekStart !== weekStart || context.current.tasks !== tasks || context.current.expenses !== expenses) {
-    context.current = { weekStart, tasks, expenses };
+  const context = useRef({ weekStart, tasks });
+  if (context.current.weekStart !== weekStart || context.current.tasks !== tasks) {
+    context.current = { weekStart, tasks };
   }
   useEffect(() => {
     setSelected([]); setToken(undefined); setConfirmed(false);
-  }, [weekStart, tasks, expenses]);
+  }, [weekStart, tasks]);
   useEffect(() => { setError(''); }, [weekStart]);
   function select(id: string, checked: boolean) {
     setSelected(current => checked ? [...current, id] : current.filter(value => value !== id));
@@ -59,7 +60,10 @@ export function WeeklyReview({ date, tasks, expenses, status, onDateChange, onEd
       if (!failure.data?.confirmationToken) {
         setSelected([]);
         // Another session may have completed or moved a selected task.
-        try { await onReloadTasks(); } catch { /* Keep the original action error visible. */ }
+        try { await onReloadTasks(); }
+        catch (reloadFailure) {
+          if (context.current === submitted) setError(`${failure.message}；待辦重新載入失敗：${(reloadFailure as Error).message}`);
+        }
       }
     } finally { setPending(false); }
   }
@@ -75,7 +79,7 @@ export function WeeklyReview({ date, tasks, expenses, status, onDateChange, onEd
     </li>)}</ul>;
   }
   return <section aria-label="每週回顧" className="weekly-review">
-    <h2>每週回顧</h2><p>{weekStart} 至 {shiftDate(nextWeek, -1)}（台北時間）</p>
+    <h2>每週回顧</h2><p>{weekStart} 至 {weekEnd}（台北時間）</p>
     <div className="calendar-toolbar">
       <button type="button" aria-label="上一週回顧" onClick={() => onDateChange(shiftDate(date, -7))}>上一週</button>
       <button type="button" aria-label="下一週回顧" onClick={() => onDateChange(shiftDate(date, 7))}>下一週</button>

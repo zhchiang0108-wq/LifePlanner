@@ -1,0 +1,31 @@
+{
+  "phase": "green",
+  "baseline": false,
+  "id": "LP-015",
+  "time": "2026-12-06T14:49:01.07Z",
+  "file": "app/acceptance/LP-015.test.ts",
+  "hash": "79abbb6f30df79b68efae50175273e85cc8ec3ca0d1eeda1d7701d8db4ecce46",
+  "expected": "LP-015: selected Taipei week reviews tasks and exact category expenses and postpones only selected unfinished tasks persistently",
+  "result": {
+    "exit": 0,
+    "cases": [
+      {
+        "name": "LP-015: selected Taipei week reviews tasks and exact category expenses and postpones only selected unfinished tasks persistently",
+        "passed": true,
+        "code": null,
+        "message": ""
+      }
+    ],
+    "stderr": ""
+  },
+  "source": {
+    "repository": "zhchiang0108-wq/LifePlanner",
+    "commit": "b04d7120e77237cf1fe1e89dbd61163212a608f8",
+    "runId": "47662933883",
+    "attempt": "1",
+    "id": "LP-015",
+    "phase": "green",
+    "file": "app/acceptance/LP-015.test.ts",
+    "hash": "79abbb6f30df79b68efae50175273e85cc8ec3ca0d1eeda1d7701d8db4ecce46"
+  }
+}

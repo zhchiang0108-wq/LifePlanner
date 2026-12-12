@@ -229,13 +229,18 @@ export async function startApp(options: { databaseUrl: string; port?: number; ho
         entries: occurrences.map(input => ({ id: existingDates.get(taipeiDate(input.start)) ?? randomUUID(), input })),
         replaceIds: future.map(member => member.id) };
     }
+    async function intervalConflicts(db: pg.PoolClient, userId: string, starts: string[], ends: string[],
+      excludedEvents: string[] = [], excludedTasks: string[] = []) {
+      const overlap = 'EXISTS (SELECT 1 FROM unnest($2::timestamptz[],$3::timestamptz[]) AS slots(start_time,end_time) WHERE starts_at<slots.end_time AND ends_at>slots.start_time)';
+      const events = await db.query<EventRow>(`SELECT ${eventColumns} FROM events WHERE user_id=$1 AND NOT (id=ANY($4::uuid[])) AND ${overlap} ORDER BY starts_at,id`, [userId, starts, ends, excludedEvents]);
+      const tasks = await db.query<TaskRow>(`SELECT id,title,starts_at,ends_at,completed,reminder_at FROM tasks WHERE user_id=$1 AND NOT (id=ANY($4::uuid[])) AND ${overlap} ORDER BY starts_at,id`, [userId, starts, ends, excludedTasks]);
+      return [...events.rows.map(toPlannerEvent), ...tasks.rows.map(toPlannerTask)];
+    }
     async function eventPlanConflicts(db: pg.PoolClient, userId: string, plan: EventPlan) {
       if (!plan.entries.length) return [];
       const starts = plan.entries.map(entry => entry.input.start);
       const ends = plan.entries.map(entry => entry.input.end);
-      const overlap = 'EXISTS (SELECT 1 FROM unnest($2::timestamptz[],$3::timestamptz[]) AS slots(start_time,end_time) WHERE starts_at<slots.end_time AND ends_at>slots.start_time)';
-      const events = await db.query<EventRow>(`SELECT ${eventColumns} FROM events WHERE user_id=$1 AND NOT (id=ANY($4::uuid[])) AND ${overlap} ORDER BY starts_at,id`, [userId, starts, ends, plan.replaceIds]);
-      const tasks = await db.query<TaskRow>(`SELECT id,title,starts_at,ends_at,completed,reminder_at FROM tasks WHERE user_id=$1 AND ${overlap} ORDER BY starts_at,id`, [userId, starts, ends]);
+      const external = await intervalConflicts(db, userId, starts, ends, plan.replaceIds);
       // Planned occurrences can overlap one another before any row exists.
       // Disclosure IDs derive from intervals so preview and write consent agree.
       const internal: PlannerEvent[] = [];
@@ -255,7 +260,7 @@ export async function startApp(options: { databaseUrl: string; port?: number; ho
         internal.push({ id, title: input.title.trim(), start: input.start, end: input.end,
           allDay: input.allDay ?? false, hidden: input.hidden ?? false });
       }
-      return [...events.rows.map(toPlannerEvent), ...tasks.rows.map(toPlannerTask), ...internal];
+      return [...external, ...internal];
     }
     function eventPlanResponse(req: express.Request, res: express.Response, plan: EventPlan,
       conflicts: (PlannerEvent | PlannerTask)[], method = req.method, path = req.path) {
@@ -325,15 +330,12 @@ export async function startApp(options: { databaseUrl: string; port?: number; ho
           end: new Date(Date.parse(task.end!) + shift).toISOString(),
           ...(task.reminderAt && { reminderAt: new Date(Date.parse(task.reminderAt) + shift).toISOString() }),
         }));
-        const overlap = 'EXISTS (SELECT 1 FROM unnest($2::timestamptz[],$3::timestamptz[]) AS slots(start_time,end_time) WHERE starts_at<slots.end_time AND ends_at>slots.start_time)';
-        const starts = moved.map(task => task.start);
-        const ends = moved.map(task => task.end);
-        const events = await client.query<EventRow>(`SELECT ${eventColumns} FROM events WHERE user_id=$1 AND ${overlap} ORDER BY starts_at,id`, [res.locals.user.id, starts, ends]);
-        const tasks = await client.query<TaskRow>(`SELECT id,title,starts_at,ends_at,completed,reminder_at FROM tasks WHERE user_id=$1 AND NOT (id=ANY($4::uuid[])) AND ${overlap} ORDER BY starts_at,id`, [res.locals.user.id, starts, ends, ids]);
+        const external = await intervalConflicts(client, res.locals.user.id,
+          moved.map(task => task.start), moved.map(task => task.end), [], ids);
         // Include overlapping target ranges from the same selection in the disclosure.
         const internal = moved.filter((task, index) => moved.some((other, otherIndex) => index !== otherIndex &&
           Date.parse(task.start) < Date.parse(other.end) && Date.parse(task.end) > Date.parse(other.start)));
-        const conflicts = [...events.rows.map(toPlannerEvent), ...tasks.rows.map(toPlannerTask), ...internal];
+        const conflicts = [...external, ...internal];
         if (conflicts.length) {
           const response = conflictResponse(req, res, moved[0], conflicts, req.method, req.path,
             [input.weekStart, previous, moved, conflicts]);
