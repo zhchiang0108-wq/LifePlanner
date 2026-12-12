@@ -9,8 +9,8 @@ process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const lock = 'evidence/.loop.lock';
 
-function nextStage() {
-  for (const item of read('acceptance.json')) {
+function nextStage(plan) {
+  for (const item of plan) {
     for (const phase of ['red', 'green', 'refactor']) {
       const path = join('evidence', item.id, phase + '.json');
       if (!existsSync(path)) return { ...item, phase, path };
@@ -23,13 +23,24 @@ function nextStage() {
   }
 }
 
+function runTdd(args, failureMessage = 'Stage verification failed') {
+  const child = spawnSync(process.execPath, ['scripts/tdd.mjs', ...args], { stdio: 'inherit' });
+  if (child.error) throw child.error;
+  if (child.status !== 0) throw Error(failureMessage);
+}
+
 function main() {
   let [action = 'status', requestedId, requestedPhase, baseline] = process.argv.slice(2);
   if (action === 'ci') {
     if (process.env.GITHUB_EVENT_NAME === 'push') {
-      const ref = /^tdd\/(LP-[0-9]{3})\/(red|green|refactor)$/.exec(process.env.GITHUB_REF_NAME ?? '');
+      const ref = /^tdd\/(LP-[0-9]{3})\/(red(?:-existing)?|green|refactor)$/.exec(process.env.GITHUB_REF_NAME ?? '');
       if (!ref) throw Error('Invalid stage branch');
       [, requestedId, requestedPhase] = ref;
+      baseline = undefined;
+      if (requestedPhase === 'red-existing') {
+        requestedPhase = 'red';
+        baseline = '--allow-existing';
+      }
     } else if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
       requestedId = process.env.CASE_ID;
       requestedPhase = process.env.PHASE;
@@ -37,7 +48,8 @@ function main() {
     } else throw Error('Unsupported stage event');
     action = 'run';
   }
-  const next = nextStage();
+  const plan = read('acceptance.json');
+  const next = nextStage(plan);
   if (action === 'status') {
     console.log(JSON.stringify({ next: next ?? null, checkoutLocked: existsSync(lock) }, null, 2));
     return;
@@ -77,11 +89,14 @@ function main() {
   mkdirSync('evidence', { recursive: true });
   writeFileSync(lock, String(process.pid), { flag: 'wx' });
   try {
-    const args = ['scripts/tdd.mjs', next.phase, next.id, next.file];
+    if (next.phase === 'refactor' && next.id === plan.at(-1).id) {
+      for (const item of plan.slice(0, -1)) {
+        runTdd(['verify', item.id, item.file], 'Final acceptance failed: ' + item.id);
+      }
+    }
+    const args = [next.phase, next.id, next.file];
     if (next.phase === 'red' && baseline === '--allow-existing') args.push('--allow-existing');
-    const child = spawnSync(process.execPath, args, { stdio: 'inherit' });
-    if (child.error) throw child.error;
-    if (child.status !== 0) throw Error('Stage verification failed');
+    runTdd(args);
     if (process.env.GITHUB_ACTIONS === 'true') {
       const record = read(next.path);
       const dir = 'test-results/stage';

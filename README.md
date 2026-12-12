@@ -8,6 +8,8 @@
 
 主代理可在已授權的 repo 推送階段分支（例如 `tdd/LP-009/refactor`）觸發驗證，也可使用 workflow dispatch。下載該成功執行的 artifact 至工作區外，在同一 commit 的乾淨 checkout 執行 `node scripts/chat-stage.mjs import <artifact目錄> <owner/repo> <run-ID> <attempt>` 來核對並匯入證據，再在開發分支提交。這些操作由對話端處理。
 
+一般 `tdd/LP-###/red` 分支要求恰有一個斷言失敗。若新測試首跑即通過，且已確認它驗證的是既有行為，可明確改用 `tdd/LP-###/red-existing`（例如 `tdd/LP-017/red-existing`），或在 workflow dispatch 勾選 `allow_existing`。成功的既有行為基準會記在 Red 證據的 `baseline: true`。
+
 ## 開發時如何驗證
 
 | 時機 | Windows 命令 | 執行內容 |
@@ -32,7 +34,7 @@ LP-010 提供行程與待辦各自的應用內提醒時間，依台北時間輸�
 日／週按鈕切換時間格，日期欄選擇日期；週曆從週一開始，可使用上一日／週、下一日／週及今天導覽。點選空白時間格會預填開始時間與一小時後的結束時間，在下方表單儲存。點選日曆中的行程或清單行程可修改名稱、起訖時間，或確認刪除。所有時間以台北時區輸入與顯示；週曆在窄螢幕可水平捲動。新增、修改與刪除呼叫同一組登入保護的 API 並寫入 PostgreSQL；重新整理時重新讀取資料庫。修改遇到重疊時，可調整時間或勾選確認允許時段重疊後重送。
 
 ```powershell
-npm.cmd install
+npm.cmd ci
 $env:DATABASE_URL = 'postgresql://planner:YOUR_PASSWORD@127.0.0.1:5432/planner'
 npm.cmd start
 ```
@@ -53,6 +55,8 @@ docker compose -f compose.test.yml down
 ```
 
 若使用外層執行器已準備的資料庫與 Chromium，沿用它提供的 `TEST_DATABASE_URL` 及 `PLAYWRIGHT_BROWSERS_PATH` 即可，不需要執行迴圈。LP-003 固定測試使用隨機 schema 隔離資料，測完會清理該 schema；測試帳號需要建立及刪除 schema 的權限。
+
+LP-017 的 Chromium 自動驗收與 Windows、Android 實機驗收使用各自獨立的 PostgreSQL。完整的啟動、檢查與清理步驟見 [LP-017 驗收指南](LP-017-ACCEPTANCE.md)。
 
 Linux CI 使用既有 PostgreSQL service，依序執行 `npm ci`、`npx --no-install playwright install --with-deps chromium`、`npm run check`。LP-003 的 Playwright 測試會操作真實 React 畫面，檢查 PostgreSQL 資料列、重啟伺服器後的獨立工作階段，以及另一帳號和匿名請求的存取限制。Windows／Android 實機結果須另外驗收。
 
@@ -110,7 +114,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new()
 '我的決定或修復說明' | & .\.runtime\node-v24.22.3-win-x64\node.exe scripts/supervise.mjs --reply $issue.id
 ```
 
-若新測試首次即通過，初始紀錄以 `baseline: true` 註明既有行為，報告中應計入基線案例。完成 17 項後，腳本重新執行每個指定測試檔與全套回歸。自動驗收通過後，請以 Windows 與 Android 實機登入同帳號，檢查隱藏同步、清單、提醒和記帳更新，再記錄裝置與結果。
+若新測試首次即通過，初始紀錄以 `baseline: true` 註明既有行為，報告中應計入基線案例。對話工作流程在最後一項的 Refactor 先逐一重跑前面案例的指定測試檔，再驗證最後一項與全套回歸，全部通過才寫入最後的階段證據。Windows 終端機迴圈則在所有階段之後逐案驗證，再跑全套回歸。自動驗收與實機結果各自記錄，實機步驟見 [LP-017 驗收指南](LP-017-ACCEPTANCE.md)。
 
 這是 Group 32 個人專題的開發起點。AI 參與開發與測試，產品執行時不需要 AI。先以完全離線的時段判斷案例走一輪，再逐項串接正式技術棧。
 
