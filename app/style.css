@@ -34,3 +34,17 @@ button:disabled { opacity: 0.6; cursor: wait; }
 .overview-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
 .overview-cards > section { background: white; border: 1px solid #d4e0d8; border-radius: 12px; padding: 16px; overflow-wrap: anywhere; }
 .today-overview li button { display: block; margin-top: 8px; }
+
+.search-filters { margin-bottom: 24px; }
+.search-filters-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.search-filters-heading h2, .search-filters-panels h3 { margin: 0; }
+.search-filters-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; }
+.search-filters-panels > section { min-width: 0; padding: 16px; border: 1px solid #d4e0d8; border-radius: 12px; background: white; }
+.search-filters-panels h3 { margin-bottom: 12px; }
+.search-filters-panels label { min-width: 0; }
+.expense-filter-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 8px; }
+.expense-filter-fields select { font: inherit; min-width: 0; width: 100%; padding: 12px; border: 1px solid #789488; border-radius: 6px; background: white; color: inherit; }
+.search-filters-panels ul { margin: 12px 0 0; }
+.search-filters-panels li { margin: 8px 0 0; padding: 8px 12px; background: #f3f6f2; }
+.search-filters-panels li:has(button) { padding: 0; }
+.search-filters-panels .list-event { display: grid; gap: 4px; }

@@ -4,10 +4,7 @@ import { localTime, toInstant } from './calendar';
 import { DueReminderList, plannerReminders } from './due-reminders';
 import { expenseCents, formatCents } from './expense-values';
 import { useOverviewClock } from './overview-clock';
-
-export type SourceStatus = 'loading' | 'ready' | 'error';
-const sourceMessage = (status: SourceStatus, name: string) => status === 'ready' ? null
-  : <p role="status">{name}{status === 'loading' ? '載入中…' : '暫時無法載入'}</p>;
+import { sourceMessage, type SourceStatus } from './source-status';
 
 export function TodayOverview({ events, tasks, expenses, status, onEditEvent, onEditTask, onViewExpenses }: {
   events: PlannerEvent[]; tasks: PlannerTask[]; expenses: PlannerExpense[];
