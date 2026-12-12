@@ -8,6 +8,7 @@ import { Expenses } from './expenses';
 import { EventList } from './event-list';
 import { TaskEditor, TaskControls } from './task-editor';
 import { WeeklyReview } from './weekly-review';
+import { SearchFilters } from './search-filters';
 
 class RequestError extends Error {
   constructor(public data: ApiError) { super(data.error); }
@@ -219,6 +220,8 @@ function App() {
     <TodayOverview events={events} tasks={tasks} expenses={expenses} onEditEvent={edit} onEditTask={editTask}
       status={{ events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus }}
       onViewExpenses={today => { setDate(today); const list = document.getElementById('expense-list'); list?.scrollIntoView({ block: 'center' }); list?.focus({ preventScroll: true }); }} />
+    <SearchFilters events={events} tasks={tasks} expenses={expenses} onEditEvent={edit} onEditTask={editTask}
+      status={{ events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus }} />
     <p>{email}</p><button onClick={async () => { await request('/api/auth/logout', 'POST'); location.assign('/login'); }}>登出</button>
     <WeeklyReview date={date} tasks={tasks} expenses={expenses} status={{ tasks: tasksStatus, expenses: expensesStatus }}
       onDateChange={setDate} onEditTask={editTask}
