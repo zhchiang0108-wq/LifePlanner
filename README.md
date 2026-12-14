@@ -1,5 +1,9 @@
 # Life Planner｜TDD 開發流程
 
+登入後可用頁首的「今日總覽、行事曆、待辦、記帳、搜尋、每週回顧」移到各區，按 Tab 選擇連結後按 Enter 可將焦點移到區塊標題。手機上可在週曆內左右捲動，首頁保留新增行程、待辦與支出的捷徑。
+
+[介面預覽、測試結果與尚未涵蓋的行為](QUALITY.md)
+
 ## 從對話操作
 
 傳送「繼續開發」，主代理會從第一個缺少證據的階段接續；傳送「目前進度」，會回報案例、階段和驗證結果。子代理可協助檢查程式與測試。日常操作在對話中完成。
@@ -19,7 +23,8 @@
 | 驗證提醒時鐘 | `npm.cmd exec -- vitest run app/reminder-clock.test.ts` | Chromium 操作實際提醒元件，不需資料庫 |
 | 驗證重疊性質 | `npm.cmd run test:properties` | fast-check 每個性質產生 500 組輸入 |
 | 階段交付或送 PR | `npm.cmd run check` | 型別檢查、Node、性質測試和 Vitest 各執行一次 |
-| 檢查斷言強度 | `npm.cmd run test:mutation` | 用 StrykerJS 對 src/overlaps.ts 產生變異，輸出 reports/mutation/ |
+| 分析程式覆蓋率 | `npm.cmd run test:coverage` | 合併 Node、Vitest、Chromium 的執行紀錄，輸出到 test-results/coverage/ |
+| 檢查斷言強度 | `npm.cmd run test:mutation` | 用 StrykerJS 對時段重疊、支出規則、週期行程產生變異，輸出到 reports/mutation/ |
 
 使用 Node.js 24，在專案目錄執行 `npm.cmd ci` 安裝鎖定的依賴。完整回歸、API 與端到端案例使用下方的獨立測試資料庫與 Chromium。fast-check 若找到反例，輸出會提供 seed 與縮減路徑；以 `FC_SEED`、`FC_PATH` 環境變數搭配 Node 的 `--test-name-pattern` 重跑該性質。StrykerJS 首次執行會下載指定版本，適合在時段規則變更後執行。GitHub Actions 手動執行 Planner regression 也會產生變異報告。
 

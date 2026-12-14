@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import type { PlannerEvent } from './shared';
+
+const hourHeight = 80;
 
 // Keep the calendar and the editor in the same explicit Taipei time zone.
 export const localTime = (iso: string) => new Date(Date.parse(iso) + 8 * 3600_000).toISOString().slice(0, 16);
@@ -47,9 +49,17 @@ export function Calendar({ view, date, events, onCreate, onEdit }: {
   view: '日' | '週'; date: string; events: PlannerEvent[];
   onCreate(start: string): void; onEdit(event: PlannerEvent): void;
 }) {
+  const scrollArea = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Start near the current part of the day while keeping the full grid available.
+    const currentHour = Number(localTime(new Date().toISOString()).slice(11, 13));
+    const firstHour = Math.max(8, Math.min(18, currentHour - 1));
+    if (scrollArea.current) scrollArea.current.scrollTop = firstHour * hourHeight;
+  }, []);
+
   const days = datesForView(view, date);
   const layouts = new Map(days.map(day => [day, dayLayout(events, day)]));
-  return <div className="calendar-scroll" tabIndex={0} aria-label="行事曆捲動區">
+  return <div ref={scrollArea} className="calendar-scroll" tabIndex={0} aria-label="行事曆捲動區">
     <div role="grid" aria-label={`${view}行事曆`} className={`calendar ${view === '週' ? 'week' : ''}`}>
       <div role="row" className="calendar-row">
         <span role="columnheader">時間</span>{days.map(day => <span role="columnheader" key={day}>{day}</span>)}
@@ -64,7 +74,7 @@ export function Calendar({ view, date, events, onCreate, onEdit }: {
               <button type="button" className="new-slot" aria-label={`新增行程 ${day} ${time}`} onClick={() => onCreate(start)}>＋</button>
               {blocks.map(({ event, lane, lanes, minute, duration }) => <button type="button" className="calendar-event" key={event.id} data-testid={`event-${event.id}`} onClick={() => onEdit(event)}
                 style={{ left: `calc(6px + (100% - 12px) * ${lane / lanes})`, width: `calc((100% - 12px) / ${lanes} - 2px)`,
-                  top: (minute % 60) * 80 / 60, height: Math.max(24, duration * 80 / 60 - 2) }}>
+                  top: (minute % 60) * hourHeight / 60, height: Math.max(24, duration * hourHeight / 60 - 2) }}>
                 <strong>{event.title}</strong>{event.hidden && <span> 已隱藏</span>}<br />{localTime(event.start).replace('T', ' ')} – {localTime(event.end).replace('T', ' ')}
               </button>)}
             </div>;

@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { chromium } from 'playwright';
-import { beforeEach, vi } from 'vitest';
+import { afterAll, beforeEach, vi } from 'vitest';
+import { collectBrowserCoverage, coverageEnabled, saveNodeCoverage } from './coverage-runtime.ts';
+
+if (coverageEnabled) afterAll(() => saveNodeCoverage('vitest'));
 
 // Observe the actual Chromium contexts, including those closed inside a test.
 // Existing acceptance files are fingerprinted by the TDD runner.
@@ -17,6 +20,7 @@ beforeEach(({ task }) => {
     const active = new Set<() => Promise<void>>();
     browser.newContext = async settings => {
       const context = await newContext(settings);
+      const collect = coverageEnabled ? await collectBrowserCoverage(context) : undefined;
       await context.tracing.start({ screenshots: true, snapshots: true });
       const name = ++contextCount + '-' + (settings?.isMobile ? 'mobile' : 'desktop');
       let lastWrite = 'session';
@@ -29,7 +33,8 @@ beforeEach(({ task }) => {
       async function save() {
         if (!active.delete(save)) return;
         await mkdir(directory, { recursive: true });
-        await context.tracing.stop({ path: join(directory, name + '-' + lastWrite + '.zip') });
+        try { await collect?.(); }
+        finally { await context.tracing.stop({ path: join(directory, name + '-' + lastWrite + '.zip') }); }
       }
       active.add(save);
       const close = context.close.bind(context);

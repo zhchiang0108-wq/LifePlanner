@@ -26,7 +26,8 @@ export function DueReminderList({ reminders, now, onEditEvent, onEditTask }: {
   reminders: ReturnType<typeof plannerReminders>; now: number;
 } & EditReminderProps) {
   const due = reminders.filter(item => item.at <= now);
-  return <section aria-label="到期提醒"><h2>到期提醒</h2>
+  return <section className="reminder-list" aria-label="到期提醒"><h2>到期提醒</h2>
+    {!due.length && <p>目前沒有到期提醒</p>}
     <ul aria-live="polite">{due.map(item => <li key={item.key}>{item.event && onEditEvent
       ? <button type="button" className="list-event" aria-label={`編輯提醒 ${item.title}`} onClick={() => onEditEvent(item.event)}>{item.title}</button>
       : item.task && onEditTask

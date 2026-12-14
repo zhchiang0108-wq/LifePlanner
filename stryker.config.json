@@ -1,10 +1,12 @@
 {
-  "mutate": ["src/overlaps.ts"],
+  "mutate": ["src/overlaps.ts", "app/expense-values.ts", "app/recurrence.ts"],
   "testRunner": "command",
   "commandRunner": {
-    "command": "node --test --test-isolation=none tests/adjacent.test.ts tests/reverse-adjacent.test.ts tests/LP-002.test.ts tests/properties/overlaps.test.ts"
+    "command": "node scripts/mutation-tests.mjs"
   },
-  "ignorePatterns": [".runtime", "evidence", "app", "test-results", "reports"],
+  "ignorePatterns": [".runtime", "evidence", "app/acceptance", "test-results", "reports", "tsconfig.json"],
   "coverageAnalysis": "off",
+  "concurrency": 2,
+  "symlinkNodeModules": false,
   "reporters": ["clear-text", "html", "json"]
 }

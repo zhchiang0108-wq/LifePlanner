@@ -55,7 +55,7 @@ export function TaskEditor({ editing, active, onActivate, onCancel, onSave, onCo
           catch { setDraft(current => ({ ...current, confirmOverlap: false })); }
           finally { setSaving(false); }
         }} />確認允許待辦時段重疊</label>
-        <button disabled={saving}>儲存待辦</button><button type="button" disabled={saving} onClick={onCancel}>取消待辦編輯</button>
+        <button disabled={saving}>儲存待辦</button><button className="button-secondary" type="button" disabled={saving} onClick={onCancel}>取消待辦編輯</button>
       </>}
     </form>
   </section>;
