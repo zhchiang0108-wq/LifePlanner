@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       case_id:
-        description: '驗收案例，例如 LP-009；留白執行一般回歸及變異測試'
+        description: '驗收案例，例如 LP-009。留白執行回歸、覆蓋率與變異測試'
         type: string
         required: false
       phase:
@@ -33,6 +33,7 @@ jobs:
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       STAGE_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.case_id != '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/tdd/')) }}
+      QUALITY_RUN: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.case_id == '') }}
       TEST_DATABASE_URL: postgresql://postgres:ci_test@127.0.0.1:5432/planner_test
       DATABASE_URL: postgresql://postgres:ci_test@127.0.0.1:5432/planner_test
     steps:
@@ -48,7 +49,27 @@ jobs:
         run: npx --no-install playwright install --with-deps chromium
       - name: Regression
         if: env.STAGE_RUN != 'true'
+        env:
+          PLANNER_SCREENSHOTS: ${{ env.QUALITY_RUN == 'true' && '1' || '0' }}
         run: /usr/bin/time -a -o "$GITHUB_STEP_SUMMARY" -f 'Full regression elapsed %E' npm run check
+      - name: Save UI previews
+        if: always() && env.QUALITY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: planner-ui
+          path: test-results/ui/*.png
+          retention-days: 14
+      - name: Measure application coverage
+        if: env.QUALITY_RUN == 'true'
+        run: npm run test:coverage
+      - name: Save coverage reports
+        if: env.QUALITY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: planner-coverage
+          path: test-results/coverage/
+          if-no-files-found: error
+          retention-days: 14
       - name: Verify requested TDD stage
         if: env.STAGE_RUN == 'true'
         env:
@@ -80,7 +101,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
   mutation:
-    if: github.event_name == 'workflow_dispatch' && inputs.case_id == ''
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.case_id == '')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -92,6 +113,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: overlap-mutation
+          name: planner-mutation
           path: reports/mutation/
           if-no-files-found: ignore

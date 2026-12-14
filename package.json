@@ -12,6 +12,7 @@
     "check": "node scripts/tdd.mjs check",
     "test:unit": "node --test --test-isolation=none \"tests/*.test.ts\"",
     "test:case": "node scripts/test-case.mjs",
+    "test:coverage": "node scripts/coverage.mjs",
     "test:properties": "node --test tests/properties/overlaps.test.ts",
     "test:mutation": "npm exec --yes --package=@stryker-mutator/core@10.1.1 -- stryker run",
     "test": "npm run test:unit && npm run test:properties && vitest run"
