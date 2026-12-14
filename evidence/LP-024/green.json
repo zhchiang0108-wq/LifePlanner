@@ -1,0 +1,21 @@
+{
+  "phase": "green",
+  "baseline": false,
+  "id": "LP-024",
+  "time": "2026-12-14T17:46:02.624Z",
+  "file": "app/acceptance/LP-024.test.ts",
+  "hash": "634b279547abe1778e57a63fff979e709252af795166b5321601c05845b6fa7f",
+  "expected": "LP-024: desktop and mobile browse the persisted Taipei month and its selected day",
+  "result": {
+    "exit": 0,
+    "cases": [
+      {
+        "name": "LP-024: desktop and mobile browse the persisted Taipei month and its selected day",
+        "passed": true,
+        "code": null,
+        "message": ""
+      }
+    ],
+    "stderr": ""
+  }
+}

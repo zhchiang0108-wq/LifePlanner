@@ -98,6 +98,10 @@ test('axe-core scans sign-in, desktop planner and mobile planner against WCAG 2.
           document.elementFromPoint(x + width / 2, y + height / 2) === button;
       });
       assert.ok(plusVisibleOnFocus, `${name} exposes the add control in the occupied calendar slot on keyboard focus`);
+
+      await page.getByRole('button', { name: '月', exact: true }).click();
+      await page.getByRole('grid', { name: '月行事曆', exact: true }).waitFor();
+      await checkPage(page, `${name}-month`);
     }
     assert.deepEqual(findings, [], 'Axe-core found accessibility violations');
   } finally {

@@ -319,7 +319,7 @@ time.metric-detail { display: block; }
   background: white;
   color: var(--forest-dark);
 }
-.calendar-toolbar button:hover:not(:disabled) { background: var(--soft); }
+.calendar-toolbar button:hover:not(:disabled):not([aria-pressed=true]) { background: var(--soft); }
 .calendar-toolbar button[aria-pressed=true] { border-color: var(--forest); background: var(--forest); color: white; }
 .calendar-toolbar .calendar-hidden { margin-left: auto; align-self: end; }
 .calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, 27%); gap: 16px; }
@@ -401,6 +401,113 @@ time.metric-detail { display: block; }
 }
 .calendar-event:hover:not(:disabled) { background: #cbe4d4; }
 .calendar-event:focus { z-index: 2; }
+
+.month-heading {
+  margin-bottom: 10px;
+  color: var(--forest-dark);
+  font-size: 1.13rem;
+  font-variant-numeric: tabular-nums;
+}
+.month-grid {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+.month-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.month-row + .month-row { border-top: 1px solid var(--line); }
+.month-row > * + * { border-left: 1px solid var(--line); }
+.month-weekday {
+  padding: 6px 0;
+  background: #edf3eb;
+  color: #41584a;
+  text-align: center;
+  font-size: 0.79rem;
+  font-weight: 700;
+}
+.month-cell { min-width: 0; }
+.month-date {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  min-height: 96px;
+  padding: 4px;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: white;
+  color: var(--ink);
+  text-align: left;
+}
+.month-date-outside {
+  background: #f6f8f4;
+  color: var(--muted);
+}
+.month-date:hover:not(:disabled):not([aria-pressed=true]) { background: #edf3eb; }
+button.month-date[aria-pressed=true] {
+  border-color: #56816a;
+  background: #e1efe5;
+  color: var(--forest-dark);
+}
+.month-date:focus-visible { outline-offset: -3px; }
+.month-day-number {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 25px;
+  height: 25px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.month-date[aria-current=date] .month-day-number {
+  border-color: var(--forest);
+  background: var(--forest);
+  color: white;
+}
+.month-previews {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.month-preview {
+  padding: 2px 4px;
+  border-inline-start: 2px solid #4b8b65;
+  border-radius: 4px;
+  background: #d9ece0;
+  color: #204c37;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.month-preview-task {
+  border-inline-start-color: #946311;
+  background: #f7f0db;
+  color: #62480f;
+}
+.month-preview-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.month-overflow {
+  overflow: hidden;
+  padding-inline: 3px;
+  color: var(--forest-dark);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  line-height: 1.2;
+}
 
 .event-editor { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .event-editor form {
@@ -535,6 +642,34 @@ time.metric-detail { display: block; }
   .reminder-list { gap: 5px 8px; margin-top: 10px; padding: 9px 11px; }
   .calendar-scroll { max-height: min(27rem, 56vh); }
   .calendar-toolbar .calendar-hidden { margin-left: 0; }
+  .calendar-layout-month { gap: 10px; }
+  .month-heading { margin-bottom: 8px; }
+  .month-weekday { padding-block: 3px; }
+  .month-date {
+    align-items: center;
+    gap: 2px;
+    min-height: 44px;
+    padding: 2px 1px;
+  }
+  .month-day-number { align-self: auto; width: 23px; height: 23px; }
+  .month-previews {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    max-width: 100%;
+  }
+  .month-preview {
+    flex: 0 0 4px;
+    height: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--forest);
+  }
+  .month-preview-task { border-radius: 1px; background: #946311; }
+  .month-preview-title { display: none; }
+  .month-overflow { padding: 0; font-size: 0.66rem; }
   .event-editor form { grid-template-columns: minmax(0, 1fr); }
   .signin-shell { grid-template-columns: minmax(0, 1fr); min-height: auto; margin-top: 22px; }
   .signin-art { padding: 16px 20px 22px; }
