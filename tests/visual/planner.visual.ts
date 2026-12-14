@@ -12,7 +12,7 @@ import { PNG } from 'pngjs';
 import { startApp } from '../../app/server.ts';
 
 const require = createRequire(import.meta.url);
-const baselineDirectory = fileURLToPath(new URL('./baselines/', import.meta.url));
+const baselineDirectory = join(fileURLToPath(new URL('./baselines/', import.meta.url)), process.platform);
 const resultDirectory = join('test-results', 'visual');
 const date = '2026-12-09';
 const now = () => new Date(date + 'T10:00:00+08:00');
@@ -117,6 +117,7 @@ async function showDashboard(page: Page) {
 }
 
 test('Life Planner screenshot baselines', { timeout: 90_000 }, async t => {
+  assert(['linux', 'win32'].includes(process.platform), 'Visual baselines are available for Linux and Windows');
   assert(!update || !process.env.CI, 'Visual baselines cannot be refreshed in CI');
   await rm(resultDirectory, { recursive: true, force: true });
 
