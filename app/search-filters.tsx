@@ -38,9 +38,9 @@ export function SearchFilters({ events, tasks, expenses, status, onEditEvent, on
     setExpenseCategory('');
   }
 
-  return <section aria-label="搜尋與篩選" className="search-filters">
+  return <section id="search" aria-label="搜尋與篩選" className="planner-panel search-filters">
     <div className="search-filters-heading">
-      <h2>搜尋與篩選</h2>
+      <h2 tabIndex={-1}>搜尋與篩選</h2>
       <button type="button" onClick={clearConditions}>清除條件</button>
     </div>
     <div className="search-filters-panels">

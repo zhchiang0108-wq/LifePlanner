@@ -38,12 +38,12 @@ export function EventList({ view, date, events, onEdit, tasks, onEditTask, onCom
       {event.task && <TaskControls task={event.task} onEdit={onEditTask} onComplete={onCompleteTask} />}
     </li>)}</ul>;
   }
-  return <><section aria-label={`${view}行程清單`}>
+  return <><section className="schedule-list" aria-label={`${view}行程清單`}>
     <h2>{view}行程清單</h2>
     {view === '日' ? rows(groups[0].items) : groups.filter(group => group.items.length).map(group =>
       <section role="group" aria-label={group.day} key={group.day}><h3>{group.day}</h3>{rows(group.items)}</section>)}
     {groups.every(group => !group.items.length) && <p>此{view}尚無行程</p>}
-  </section>{otherEvents.length > 0 && <section aria-label="其他日期行程">
+  </section>{otherEvents.length > 0 && <section className="schedule-list other-dates" aria-label="其他日期行程">
     <h2>其他日期行程</h2>{rows(otherEvents)}
   </section>}</>;
 }

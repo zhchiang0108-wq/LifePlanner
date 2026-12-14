@@ -75,8 +75,8 @@ export function WeeklyReview({ date, tasks, expenses, status, onDateChange, onEd
       <button type="button" disabled={pending} aria-label={`編輯每週待辦 ${task.title}`} onClick={() => onEditTask(task)}>編輯</button>
     </li>)}</ul>;
   }
-  return <section aria-label="每週回顧" className="weekly-review">
-    <h2>每週回顧</h2><p>{weekStart} 至 {weekEnd}（台北時間）</p>
+  return <section id="weekly-review" aria-label="每週回顧" className="planner-panel weekly-review">
+    <h2 tabIndex={-1}>每週回顧</h2><p>{weekStart} 至 {weekEnd}（台北時間）</p>
     <div className="calendar-toolbar">
       <button type="button" aria-label="上一週回顧" onClick={() => onDateChange(shiftDate(date, -7))}>上一週</button>
       <button type="button" aria-label="下一週回顧" onClick={() => onDateChange(shiftDate(date, 7))}>下一週</button>
