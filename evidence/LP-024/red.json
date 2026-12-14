@@ -1,0 +1,21 @@
+{
+  "phase": "red",
+  "baseline": false,
+  "id": "LP-024",
+  "time": "2026-12-14T17:42:19.786Z",
+  "file": "app/acceptance/LP-024.test.ts",
+  "hash": "634b279547abe1778e57a63fff979e709252af795166b5321601c05845b6fa7f",
+  "expected": "LP-024: desktop and mobile browse the persisted Taipei month and its selected day",
+  "result": {
+    "exit": 1,
+    "cases": [
+      {
+        "name": "LP-024: desktop and mobile browse the persisted Taipei month and its selected day",
+        "passed": false,
+        "code": "ERR_ASSERTION",
+        "message": "AssertionError: The authenticated planner exposes the 月 calendar view: expected +0 to be 1 // Object.is equality\n    at app/acceptance/LP-024.test.ts:100:90\n    at node_modules/@vitest/runner/dist/chunk-hooks.js:752:20"
+      }
+    ],
+    "stderr": ""
+  }
+}
