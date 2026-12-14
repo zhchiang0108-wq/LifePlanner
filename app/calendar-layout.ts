@@ -13,7 +13,7 @@ export function dayLayout(events: PlannerEvent[], day: string) {
     .sort((a, b) => a.start - b.start || a.end - b.end || a.event.id.localeCompare(b.event.id));
   let group: typeof items = [];
   let laneEnds: number[] = [];
-  let groupEnd = 0;
+  let groupEnd = -Infinity;
   function finishGroup() {
     for (const item of group) item.lanes = laneEnds.length;
     group = []; laneEnds = [];
