@@ -1,13 +1,9 @@
 import React, { useMemo } from 'react';
 import type { PlannerEvent, PlannerTask } from './shared';
 import { useOverviewClock } from './overview-clock';
+import { dueReminders, plannerReminders } from './reminder-values';
 
-export function plannerReminders(events: PlannerEvent[], tasks: PlannerTask[]) {
-  return [
-    ...events.flatMap(event => event.reminderAt ? [{ key: `event-${event.id}`, title: event.title, at: Date.parse(event.reminderAt), event, task: undefined }] : []),
-    ...tasks.flatMap(task => task.reminderAt ? [{ key: `task-${task.id}`, title: task.title, at: Date.parse(task.reminderAt), event: undefined, task }] : []),
-  ].sort((a, b) => a.at - b.at || a.key.localeCompare(b.key));
-}
+export { plannerReminders } from './reminder-values';
 
 type EditReminderProps = {
   onEditEvent?(event: PlannerEvent): void; onEditTask?(task: PlannerTask): void;
@@ -25,7 +21,7 @@ export function DueReminders({ events, tasks, onEditEvent, onEditTask }: {
 export function DueReminderList({ reminders, now, onEditEvent, onEditTask }: {
   reminders: ReturnType<typeof plannerReminders>; now: number;
 } & EditReminderProps) {
-  const due = reminders.filter(item => item.at <= now);
+  const due = dueReminders(reminders, now);
   return <section className="reminder-list" aria-label="到期提醒"><h2>到期提醒</h2>
     {!due.length && <p>目前沒有到期提醒</p>}
     <ul aria-live="polite">{due.map(item => <li key={item.key}>{item.event && onEditEvent

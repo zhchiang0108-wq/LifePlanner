@@ -6,5 +6,8 @@
     "allowImportingTsExtensions": true, "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["app/**/*.ts", "app/**/*.tsx", "src/**/*.ts", "scripts/browser-traces.ts", "vitest.config.ts"]
+  "include": [
+    "app/**/*.ts", "app/**/*.tsx", "src/**/*.ts", "scripts/browser-traces.ts", "vitest.config.ts",
+    "tests/visual/**/*.ts", "tests/accessibility/**/*.ts", "tests/properties/**/*.ts"
+  ]
 }

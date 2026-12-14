@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { createRequire } from 'node:module';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkCoverage } from './coverage-gate.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const results = join(root, 'test-results');
@@ -143,6 +144,8 @@ function executeCoverage(work) {
   reporters.create('json').execute(context);
   reporters.create('lcovonly', { projectRoot: root }).execute(context);
   console.log(summary);
+  // Leave the reports available for inspection even if a threshold fails.
+  checkCoverage(totals);
 }
 
 if (!process.env.TEST_DATABASE_URL) throw new Error('Set TEST_DATABASE_URL to a disposable PostgreSQL test database.');

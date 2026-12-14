@@ -3,12 +3,8 @@ import { spawnSync } from 'node:child_process';
 const { status, error } = spawnSync(process.execPath, [
   '--test',
   '--test-isolation=none',
-  'tests/adjacent.test.ts',
-  'tests/reverse-adjacent.test.ts',
-  'tests/LP-002.test.ts',
-  'tests/properties/overlaps.test.ts',
-  'tests/expense-values.test.ts',
-  'tests/recurrence.test.ts',
+  'tests/*.test.ts',
+  'tests/properties/*.test.ts',
 ], {
   env: { ...process.env, FC_SEED: '20261213', FC_PATH: '' },
   stdio: 'inherit',

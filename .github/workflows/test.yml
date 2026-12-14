@@ -58,12 +58,29 @@ jobs:
         with:
           name: planner-ui
           path: test-results/ui/*.png
+          if-no-files-found: error
+          retention-days: 14
+      - name: Check screenshot baselines
+        if: env.QUALITY_RUN == 'true'
+        run: npm run test:visual
+      - name: Run axe on sign-in and planner screens
+        if: "!cancelled() && env.QUALITY_RUN == 'true'"
+        run: npm run test:accessibility
+      - name: Save visual differences and axe reports
+        if: always() && env.QUALITY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: planner-ui-checks
+          path: |
+            test-results/visual/
+            test-results/accessibility/
+          if-no-files-found: error
           retention-days: 14
       - name: Measure application coverage
-        if: env.QUALITY_RUN == 'true'
+        if: "!cancelled() && env.QUALITY_RUN == 'true'"
         run: npm run test:coverage
       - name: Save coverage reports
-        if: env.QUALITY_RUN == 'true'
+        if: always() && env.QUALITY_RUN == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: planner-coverage
@@ -115,4 +132,19 @@ jobs:
         with:
           name: planner-mutation
           path: reports/mutation/
-          if-no-files-found: ignore
+          if-no-files-found: error
+          retention-days: 14
+  quality-gate:
+    name: ${{ github.event_name == 'pull_request' && 'planner-quality' || 'manual-quality' }}
+    if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.case_id == ''))
+    needs: [tests, mutation]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require both regression and mutation checks
+        env:
+          TESTS: ${{ needs.tests.result }}
+          MUTATION: ${{ needs.mutation.result }}
+        run: |
+          echo "Regression, UI and coverage = $TESTS" >> "$GITHUB_STEP_SUMMARY"
+          echo "Mutation = $MUTATION" >> "$GITHUB_STEP_SUMMARY"
+          test "$TESTS" = success && test "$MUTATION" = success

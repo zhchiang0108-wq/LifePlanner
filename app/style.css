@@ -201,7 +201,7 @@ form > button, fieldset > button { justify-self: start; }
 .planner-date {
   display: block;
   margin-bottom: 6px;
-  color: #436653;
+  color: var(--forest-dark);
   font-size: 0.925rem;
   font-weight: 690;
 }
@@ -381,6 +381,7 @@ time.metric-detail { display: block; }
   text-align: left;
 }
 .new-slot:hover:not(:disabled) { background: #edf3eb; }
+.new-slot:focus-visible { position: relative; z-index: 2; background: #edf3eb; }
 .new-slot:focus-visible, .calendar-event:focus-visible { outline-offset: -3px; }
 .calendar-event {
   position: absolute;
