@@ -13,26 +13,34 @@
     "test:unit": "node --test --test-isolation=none \"tests/*.test.ts\"",
     "test:case": "node scripts/test-case.mjs",
     "test:coverage": "node scripts/coverage.mjs",
-    "test:properties": "node --test tests/properties/overlaps.test.ts",
+    "test:properties": "node --test \"tests/properties/*.test.ts\"",
+    "test:gate": "node --test \"tests/quality/*.test.mjs\"",
+    "test:visual": "node --test tests/visual/planner.visual.ts",
+    "test:accessibility": "node --test tests/accessibility/planner.axe.ts",
     "test:mutation": "npm exec --yes --package=@stryker-mutator/core@10.1.1 -- stryker run",
-    "test": "npm run test:unit && npm run test:properties && vitest run"
+    "test": "npm run test:unit && npm run test:properties && npm run test:gate && vitest run"
   },
   "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
+    "esbuild": "0.28.2",
     "express": "^5.1.0",
     "pg": "8.23.1",
-    "esbuild": "0.28.2"
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
-    "fast-check": "4.10.3",
-    "typescript": "^5.9.0",
+    "@fontsource-variable/noto-sans-tc": "5.3.2",
+    "@types/express": "^5.0.0",
     "@types/node": "^24.0.0",
+    "@types/pg": "^8.0.0",
+    "@types/pngjs": "6.0.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
-    "@types/express": "^5.0.0",
-    "@types/pg": "^8.0.0",
-    "vitest": "^3.2.4",
-    "playwright": "1.65.1"
+    "axe-core": "4.10.3",
+    "fast-check": "4.10.3",
+    "pixelmatch": "7.1.0",
+    "playwright": "1.65.1",
+    "pngjs": "7.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.4"
   }
 }

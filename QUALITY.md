@@ -1,5 +1,7 @@
 # Life Planner 介面與測試品質
 
+最新的品質門檻、測試範圍及驗證紀錄見 [Phase 1](docs/quality/phase-1.md)。下文保留第一次量測，供後續比較。
+
 本次紀錄對應 [#15](https://github.com/zhchiang0108-wq/LifePlanner/issues/15) 與 [1c5b60a](https://github.com/zhchiang0108-wq/LifePlanner/commit/1c5b60a91023746c19edc5932feb1ec3463a55e5)。保留 LP-001 至 LP-017 的驗收檔案與證據，另外新增 10 項領域測試與 2 項瀏覽器測試。本機完整回歸與覆蓋率量測各通過 43 項測試，包含 16 項單元、2 項性質及 25 項 Vitest 測試。
 
 ## 操作預覽

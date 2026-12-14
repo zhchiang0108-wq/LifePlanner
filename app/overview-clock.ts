@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { nextOverviewDelay } from './overview-timing';
 
 // Re-arm from the current clock after data changes or a suspended tab resumes.
 export function useOverviewClock(boundaries: number[], daily = false) {
@@ -9,9 +10,8 @@ export function useOverviewClock(boundaries: number[], daily = false) {
       window.clearTimeout(timer);
       const current = Date.now();
       setNow(current);
-      let next = daily ? Math.floor((current + 8 * 3600_000) / 86400_000) * 86400_000 + 86400_000 - 8 * 3600_000 : Infinity;
-      for (const at of boundaries) if (at > current) next = Math.min(next, at);
-      if (Number.isFinite(next)) timer = window.setTimeout(update, Math.min(next - current, 2_147_483_647));
+      const delay = nextOverviewDelay(current, boundaries, daily);
+      if (delay !== undefined) timer = window.setTimeout(update, delay);
     }
     update();
     document.addEventListener('visibilitychange', update);

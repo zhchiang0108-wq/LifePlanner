@@ -2,7 +2,7 @@
 
 登入後可用頁首的「今日總覽、行事曆、待辦、記帳、搜尋、每週回顧」移到各區，按 Tab 選擇連結後按 Enter 可將焦點移到區塊標題。手機上可在週曆內左右捲動，首頁保留新增行程、待辦與支出的捷徑。
 
-[介面預覽、測試結果與尚未涵蓋的行為](QUALITY.md)
+[介面預覽與首次量測](QUALITY.md) · [Phase 1 品質門檻與實測結果](docs/quality/phase-1.md)
 
 ## 從對話操作
 
@@ -21,10 +21,12 @@
 | 快速修改純邏輯 | `npm.cmd run test:unit` | Node 單元測試 |
 | 檢查單一需求 | `npm.cmd run test:case -- LP-009` | 依 acceptance.json 跑指定檔案，不寫階段證據 |
 | 驗證提醒時鐘 | `npm.cmd exec -- vitest run app/reminder-clock.test.ts` | Chromium 操作實際提醒元件，不需資料庫 |
-| 驗證重疊性質 | `npm.cmd run test:properties` | fast-check 每個性質產生 500 組輸入 |
-| 階段交付或送 PR | `npm.cmd run check` | 型別檢查、Node、性質測試和 Vitest 各執行一次 |
-| 分析程式覆蓋率 | `npm.cmd run test:coverage` | 合併 Node、Vitest、Chromium 的執行紀錄，輸出到 test-results/coverage/ |
-| 檢查斷言強度 | `npm.cmd run test:mutation` | 用 StrykerJS 對時段重疊、支出規則、週期行程產生變異，輸出到 reports/mutation/ |
+| 驗證資料與排程性質 | `npm.cmd run test:properties` | 8 項性質共 1,900 組輸入，涵蓋金額、日期、排程及重疊 |
+| 階段交付或送 PR | `npm.cmd run check` | 型別、單元、性質、門檻及 Vitest 回歸 |
+| 分析程式覆蓋率 | `npm.cmd run test:coverage` | 行 ≥ 95%、分支 ≥ 90%，輸出到 test-results/coverage/ |
+| 檢查斷言強度 | `npm.cmd run test:mutation` | StrykerJS 七個模組整體 ≥ 90%，輸出到 reports/mutation/ |
+| 版面比對 | `npm.cmd run test:visual` | 登入、桌面和手機首頁，依 Windows 或 Linux 比對基準圖 |
+| 無障礙檢查 | `npm.cmd run test:accessibility` | axe-core 掃描及鍵盤焦點檢查 |
 
 使用 Node.js 24，在專案目錄執行 `npm.cmd ci` 安裝鎖定的依賴。完整回歸、API 與端到端案例使用下方的獨立測試資料庫與 Chromium。fast-check 若找到反例，輸出會提供 seed 與縮減路徑；以 `FC_SEED`、`FC_PATH` 環境變數搭配 Node 的 `--test-name-pattern` 重跑該性質。StrykerJS 首次執行會下載指定版本，適合在時段規則變更後執行。GitHub Actions 手動執行 Planner regression 也會產生變異報告。
 
