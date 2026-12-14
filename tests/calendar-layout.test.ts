@@ -42,13 +42,17 @@ test('the calendar reuses lanes at exclusive ends and gives each connected group
   ]);
 });
 
-test('the last overlapping group keeps its lane width for historical calendar dates', () => {
+test('historical calendar groups keep their own lane widths', () => {
   const first = event('first', '1969-12-30T01:00:00Z', '1969-12-30T02:00:00Z');
   const second = event('second', '1969-12-30T01:30:00Z', '1969-12-30T02:30:00Z');
-  const layout = dayLayout([second, first], '1969-12-30');
+  const adjacent = event('adjacent', second.end, '1969-12-30T03:00:00Z');
+  const layout = dayLayout([second, adjacent, first], '1969-12-30');
+
+  assert.deepEqual(dayLayout([second, first], '1969-12-30').map(item => item.lanes), [2, 2]);
 
   assert.deepEqual(layout.map(({ event, lane, lanes, minute, duration }) => [event.id, lane, lanes, minute, duration]), [
     ['first', 0, 2, 540, 60],
     ['second', 1, 2, 570, 60],
+    ['adjacent', 0, 1, 630, 30],
   ]);
 });
