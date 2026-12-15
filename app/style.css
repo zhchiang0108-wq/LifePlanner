@@ -417,6 +417,9 @@ time.metric-detail { display: block; }
 }
 .calendar-move { top: 0; }
 .calendar-resize { bottom: 0; cursor: ns-resize; }
+.calendar-compact.calendar-draggable { padding: 1px 53px 1px 4px; white-space: nowrap; }
+.calendar-compact .calendar-move, .calendar-compact .calendar-resize { height: 100%; width: 24px; }
+.calendar-compact .calendar-move { right: 24px; }
 .calendar-move::before {
   content: "";
   width: 10px;
