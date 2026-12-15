@@ -288,7 +288,7 @@ function App() {
           </div>
         </div>
         <div className="event-editor">
-          <h3 id="event-editor">{editing ? '修改行程' : '新增行程'}</h3><p>時間以台北時區（UTC+8）輸入與顯示。{view === '月' ? '從日行程清單選取行程修改與刪除。' : '點選時間格新增，或點選行程修改與刪除。'}</p><form onSubmit={save}>
+          <h3 id="event-editor">{editing ? '修改行程' : '新增行程'}</h3><p>時間以台北時區（UTC+8）輸入與顯示。{view === '月' ? '從日行程清單選取行程修改與刪除。' : '點選時間格新增，或點選行程編輯。單次計時行程可拖曳右上方移動、右下方調整時長，每次 15 分鐘。放開後按「儲存行程」才會更新。'}</p><form onSubmit={save}>
             <label>行程名稱<input id="event-quick-field" name="title" maxLength={200} required value={draft.title} onFocus={() => setTaskActive(false)} onChange={e => changeDraft({ title: e.target.value })} /></label>
             {!taskActive && <>
             <label>開始時間<input name="start" type="datetime-local" required value={draft.start} onChange={e => changeDraft({ start: e.target.value })} /></label>

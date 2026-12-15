@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useRef } from 'react';
 import type { PlannerEvent } from './shared';
 import { datesForView, localTime } from './calendar-dates';
 import { dayLayout } from './calendar-layout';
+import { CalendarBlock } from './calendar-block';
 
 export { datesForView, localTime, shiftDate, toInstant } from './calendar-dates';
 
@@ -34,11 +35,8 @@ export function Calendar({ view, date, events, onCreate, onEdit }: {
             const blocks = layouts.get(day)!.filter(item => Math.floor(item.minute / 60) === hour);
             return <div role="gridcell" aria-label={`${day} ${time}`} key={day} onClick={e => { if (e.target === e.currentTarget) onCreate(start); }}>
               <button type="button" className="new-slot" aria-label={`新增行程 ${day} ${time}`} onClick={() => onCreate(start)}>＋</button>
-              {blocks.map(({ event, lane, lanes, minute, duration }) => <button type="button" className="calendar-event" key={event.id} data-testid={`event-${event.id}`} onClick={() => onEdit(event)}
-                style={{ left: `calc(6px + (100% - 12px) * ${lane / lanes})`, width: `calc((100% - 12px) / ${lanes} - 2px)`,
-                  top: (minute % 60) * hourHeight / 60, height: Math.max(24, duration * hourHeight / 60 - 2) }}>
-                <strong>{event.title}</strong>{event.hidden && <span> 已隱藏</span>}<br />{localTime(event.start).replace('T', ' ')} – {localTime(event.end).replace('T', ' ')}
-              </button>)}
+              {blocks.map(block => <CalendarBlock key={block.event.id} block={block}
+                hourHeight={hourHeight} onEdit={onEdit} />)}
             </div>;
           })}
         </div>;
