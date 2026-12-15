@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isCalendarDate, monthDates, monthItems, shiftMonth } from '../app/month-dates.ts';
+import { isCalendarDate, monthDates, monthItemsByDate, shiftMonth } from '../app/month-dates.ts';
 import { shiftDate } from '../app/calendar-dates.ts';
 import type { PlannerEvent, PlannerTask } from '../app/shared.ts';
 
@@ -51,7 +51,7 @@ test('calendar dates and month navigation respect the four-digit year boundaries
   assert.equal(shiftMonth('0099-12-31', 1), '0100-01-31');
   assert.equal(monthDates('0001-01-01')[0], '0001-01-01');
   assert.deepEqual(monthDates('9999-12-31').slice(-3), ['9999-12-31', '+010000-01-01', '+010000-01-02']);
-  assert.deepEqual(monthItems([], [], '+010000-01-01'), []);
+  assert.deepEqual(monthItemsByDate([], [], ['+010000-01-01']), new Map());
   assert.equal(shiftDate('9999-12-31', 1), '+010000-01-01');
   assert.equal(shiftDate('+010000-01-01', -1), '9999-12-31');
 });
@@ -65,12 +65,13 @@ test('events and scheduled tasks continue through Taipei midnight and exclude th
   const events = [ending, continuing, starts];
   const tasks = [unscheduled, spansTwoDays];
 
-  assert.deepEqual(monthItems(events, tasks, '2027-01-01'), [
+  const byDate = monthItemsByDate(events, tasks, monthDates('2027-01-01'));
+  assert.deepEqual(byDate.get('2027-01-01'), [
     { kind: 'event', item: continuing, continued: true },
     { kind: 'event', item: starts, continued: false },
     { kind: 'task', item: spansTwoDays, continued: false },
   ]);
-  assert.deepEqual(monthItems(events, tasks, '2027-01-02'), [
+  assert.deepEqual(byDate.get('2027-01-02'), [
     { kind: 'task', item: spansTwoDays, continued: true },
   ]);
 });
@@ -85,6 +86,27 @@ test('month items use the agenda ordering across event and task types', () => {
   const events = [laterEnd, b, allDay];
   const tasks = [a, early];
   const ids = [allDay.id, early.id, a.id, b.id, laterEnd.id];
-  assert.deepEqual(monthItems(events, tasks, '2027-01-01').map(({ item }) => item.id), ids);
-  assert.deepEqual(monthItems(events.toReversed(), tasks.toReversed(), '2027-01-01').map(({ item }) => item.id), ids);
+  const day = '2027-01-01';
+  const dates = monthDates(day);
+  const byDate = monthItemsByDate(events, tasks, dates);
+  const reversed = monthItemsByDate(events.toReversed(), tasks.toReversed(), dates);
+  assert.deepEqual(byDate.get(day)?.map(({ item }) => item.id), ids);
+  assert.deepEqual(reversed.get(day)?.map(({ item }) => item.id), ids);
+});
+
+test('month item buckets clip long ranges and ignore endpoints without a schedule', () => {
+  const dates = monthDates('2027-02-07');
+  const spanning = event('entire-grid', '2027-01-31T15:00:00Z', '2027-03-01T17:00:00Z');
+  const noIntersection = event('after-grid', '2027-02-28T16:00:00Z', '2027-03-01T00:00:00Z');
+  const invalid = event('invalid-date', 'invalid', spanning.end);
+  const empty = event('empty-range', '2027-02-12T00:00:00Z', '2027-02-12T00:00:00Z');
+  const incomplete = task('incomplete', spanning.start, null);
+  const events = [spanning, noIntersection, invalid, empty];
+
+  assert.deepEqual(monthItemsByDate(events, [incomplete], []), new Map());
+  const byDate = monthItemsByDate(events, [incomplete], dates);
+  assert.deepEqual([...byDate.keys()], dates);
+  for (const rows of byDate.values()) {
+    assert.deepEqual(rows, [{ kind: 'event', item: spanning, continued: true }]);
+  }
 });

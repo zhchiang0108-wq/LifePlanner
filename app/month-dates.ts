@@ -33,10 +33,15 @@ export function monthDates(date: string): string[] {
     (_, index) => shiftDate(firstDate, index - daysBefore));
 }
 
-// The caller applies the calendar's visibility setting before passing events.
-export function monthItems(events: readonly PlannerEvent[], tasks: readonly PlannerTask[], date: string): MonthItem[] {
-  const midnight = Date.parse(toInstant(`${date}T00:00`));
-  const nextMidnight = Date.parse(toInstant(`${shiftDate(date, 1)}T00:00`));
+// Use the consecutive Taipei dates from monthDates. The caller applies visibility.
+export function monthItemsByDate(events: readonly PlannerEvent[], tasks: readonly PlannerTask[],
+  dates: readonly string[]): Map<string, MonthItem[]> {
+  const byDate = new Map<string, MonthItem[]>();
+  if (dates.length === 0) return byDate;
+
+  const dayMilliseconds = 86_400_000;
+  const rangeStart = Date.parse(toInstant(`${dates[0]}T00:00`));
+  const rangeEnd = rangeStart + dates.length * dayMilliseconds;
   const candidates = [
     ...events.map(item => ({ kind: 'event' as const, item })),
     ...tasks.map(item => ({ kind: 'task' as const, item })),
@@ -46,12 +51,24 @@ export function monthItems(events: readonly PlannerEvent[], tasks: readonly Plan
     if (!item.start || !item.end) return [];
     const start = Date.parse(item.start);
     const end = Date.parse(item.end);
-    if (!(Math.max(start, midnight) < Math.min(end, nextMidnight))) return [];
+    const visibleStart = Math.max(start, rangeStart);
+    const visibleEnd = Math.min(end, rangeEnd);
+    if (!(visibleStart < visibleEnd)) return [];
     const allDay = candidate.kind === 'event' && Boolean(candidate.item.allDay);
-    const row = { ...candidate, continued: start < midnight };
-    return [{ row, start, end, allDay }];
+    return [{ candidate, start, end, visibleStart, visibleEnd, allDay }];
   });
   scheduled.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start ||
-    a.end - b.end || a.row.item.id.localeCompare(b.row.item.id));
-  return scheduled.map(({ row }) => row);
+    a.end - b.end || a.candidate.item.id.localeCompare(b.candidate.item.id));
+  for (const entry of scheduled) {
+    const firstDay = Math.floor((entry.visibleStart - rangeStart) / dayMilliseconds);
+    const afterLastDay = Math.ceil((entry.visibleEnd - rangeStart) / dayMilliseconds);
+    for (let index = firstDay; index < afterLastDay; index++) {
+      const date = dates[index];
+      const item = { ...entry.candidate, continued: entry.start < rangeStart + index * dayMilliseconds };
+      const items = byDate.get(date);
+      if (items) items.push(item);
+      else byDate.set(date, [item]);
+    }
+  }
+  return byDate;
 }

@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { localTime, shiftDate } from './calendar-dates';
-import { isCalendarDate, monthDates, monthItems } from './month-dates';
+import { isCalendarDate, monthDates, monthItemsByDate } from './month-dates';
 import { useOverviewClock } from './overview-clock';
 import type { PlannerEvent, PlannerTask } from './shared';
 
@@ -28,6 +28,7 @@ export function MonthCalendar({ date, events, tasks, onSelect }: {
   }, [date]);
 
   const days = monthDates(date);
+  const itemsByDate = monthItemsByDate(events, tasks, days);
   const weeks = Array.from({ length: days.length / weekdays.length }, (_, index) =>
     days.slice(index * weekdays.length, (index + 1) * weekdays.length));
   const month = date.slice(0, 7);
@@ -55,7 +56,7 @@ export function MonthCalendar({ date, events, tasks, onSelect }: {
         {week.map(day => {
           const selected = day === date;
           const enabled = isCalendarDate(day);
-          const items = enabled ? monthItems(events, tasks, day) : [];
+          const items = (enabled && itemsByDate.get(day)) || [];
           const overflow = items.length - previewLimit;
           return <div className="month-cell" role="gridcell" key={day}>
             <button type="button" className={`month-date${day.slice(0, 7) === month ? '' : ' month-date-outside'}`}

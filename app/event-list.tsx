@@ -17,16 +17,16 @@ export function EventList({ view, date, events, onEdit, tasks, onEditTask, onCom
   const days = datesForView(period, date);
   const dayMs = 86_400_000;
   const first = Date.parse(toInstant(`${days[0]}T00:00`));
-  const groups = days.map(day => ({
-    day,
+  const groups = days.map((day, index) => {
+    const midnight = first + index * dayMs;
     // Include continuations, but never include an exclusive end at midnight.
-    items: items.filter(event => {
-      const midnight = Date.parse(toInstant(`${day}T00:00`));
-      return Date.parse(event.start) < midnight + dayMs && Date.parse(event.end) > midnight;
-    }).sort((a, b) =>
+    const dailyItems = items.filter(event =>
+      Date.parse(event.start) < midnight + dayMs && Date.parse(event.end) > midnight
+    ).sort((a, b) =>
       Number(Boolean(b.allDay)) - Number(Boolean(a.allDay)) ||
-      Date.parse(a.start) - Date.parse(b.start) || Date.parse(a.end) - Date.parse(b.end) || a.id.localeCompare(b.id)),
-  }));
+      Date.parse(a.start) - Date.parse(b.start) || Date.parse(a.end) - Date.parse(b.end) || a.id.localeCompare(b.id));
+    return { day, items: dailyItems };
+  });
   // Keep persisted events discoverable after login, even outside the selected
   // period. Do not mix them into the date-filtered day/week region.
   const otherEvents = view === '月' ? [] : items.filter(event =>
