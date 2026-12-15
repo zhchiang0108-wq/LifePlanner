@@ -45,6 +45,8 @@ function validEvent(body: unknown): body is EventInput {
 
 export async function startApp(options: { databaseUrl: string; port?: number; host?: string; now?: () => Date }): Promise<RunningApp> {
   const pool = new pg.Pool({ connectionString: options.databaseUrl });
+  // pg discards disconnected idle clients. Keep serving while the next request reconnects.
+  pool.on('error', () => console.warn('PostgreSQL idle connection lost.'));
   const confirmationKey = randomBytes(32);
   try {
     await pool.query(`
