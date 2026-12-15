@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dragEvent } from '../app/calendar-drag.ts';
+import { canDragEvent, dragEvent } from '../app/calendar-drag.ts';
 import type { PlannerEvent } from '../app/shared.ts';
 
 const event: PlannerEvent = Object.freeze({
@@ -56,6 +56,32 @@ test('all-day and recurring events keep their original identity', () => {
   for (const candidate of ineligible) {
     assert.equal(dragEvent(candidate, 'move', 15, 1), candidate);
     assert.equal(dragEvent(candidate, 'resize', 15, 0), candidate);
+  }
+});
+
+test('drag eligibility requires ordered endpoints and valid Taipei instants', () => {
+  const first = '0000-12-31T16:00:00.000Z';
+  const last = '9999-12-31T15:59:59.999Z';
+  const beforeFirst = '0000-12-31T15:59:59.999Z';
+  const afterLast = '9999-12-31T16:00:00.000Z';
+  const boundary = { ...event, start: first, end: last };
+  for (const reminderAt of [first, last, null, undefined]) {
+    assert.equal(canDragEvent({ ...boundary, reminderAt }), true);
+  }
+
+  const invalid: [string, Partial<PlannerEvent>][] = [
+    ['equal endpoints', { end: first }],
+    ['reversed endpoints', { start: last, end: first }],
+    ['invalid start', { start: 'invalid' }],
+    ['invalid end', { end: 'invalid' }],
+    ['invalid reminder', { reminderAt: 'invalid' }],
+    ['start before Taipei year 1', { start: beforeFirst }],
+    ['end after Taipei year 9999', { end: afterLast }],
+    ['reminder before Taipei year 1', { reminderAt: beforeFirst }],
+    ['reminder after Taipei year 9999', { reminderAt: afterLast }],
+  ];
+  for (const [reason, fields] of invalid) {
+    assert.equal(canDragEvent({ ...boundary, ...fields }), false, reason);
   }
 });
 
