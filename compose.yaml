@@ -1,0 +1,26 @@
+name: life-planner
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: planner
+      POSTGRES_PASSWORD: ${PLANNER_DB_PASSWORD:?Set PLANNER_DB_PASSWORD in .env}
+      POSTGRES_DB: planner
+    volumes:
+      - planner-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U planner -d planner -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://planner:${PLANNER_DB_PASSWORD:?Set PLANNER_DB_PASSWORD in .env}@db:5432/planner
+    ports:
+      - "127.0.0.1:${PLANNER_PORT:-3000}:3000"
+volumes:
+  planner-data: {}

@@ -1,24 +1,14 @@
 {
-  "name": "life-planner-tdd",
+  "name": "life-planner",
   "version": "0.1.0",
   "private": true,
+  "description": "整合行事曆、待辦與日常支出的個人生活規劃工具",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "start": "node app/main.ts",
-    "typecheck": "tsc --noEmit",
-    "check": "node scripts/tdd.mjs check",
-    "test:unit": "node --test --test-isolation=none \"tests/*.test.ts\"",
-    "test:case": "node scripts/test-case.mjs",
-    "test:coverage": "node scripts/coverage.mjs",
-    "test:properties": "node --test \"tests/properties/*.test.ts\"",
-    "test:gate": "node --test \"tests/quality/*.test.mjs\"",
-    "test:visual": "node --test tests/visual/planner.visual.ts",
-    "test:accessibility": "node --test tests/accessibility/planner.axe.ts",
-    "test:mutation": "npm exec --yes --package=@stryker-mutator/core@10.1.1 -- stryker run",
-    "test": "npm run test:unit && npm run test:properties && npm run test:gate && vitest run"
+    "start": "node --env-file-if-exists=.env app/main.ts"
   },
   "dependencies": {
     "esbuild": "0.28.2",
@@ -26,21 +16,5 @@
     "pg": "8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
-  },
-  "devDependencies": {
-    "@fontsource-variable/noto-sans-tc": "5.3.2",
-    "@types/express": "^5.0.0",
-    "@types/node": "^24.0.0",
-    "@types/pg": "^8.0.0",
-    "@types/pngjs": "6.0.5",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "axe-core": "4.10.3",
-    "fast-check": "4.10.3",
-    "pixelmatch": "7.1.0",
-    "playwright": "1.65.1",
-    "pngjs": "7.0.0",
-    "typescript": "^5.9.0",
-    "vitest": "^3.2.4"
   }
 }
