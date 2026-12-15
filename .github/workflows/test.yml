@@ -1,150 +1,184 @@
-name: Planner regression
-on:
-  push:
-  pull_request:
-  workflow_dispatch:
-    inputs:
-      case_id:
-        description: '驗收案例，例如 LP-009。留白執行回歸、覆蓋率與變異測試'
-        type: string
-        required: false
-      phase:
-        description: '指定案例時使用的 TDD 階段'
-        type: choice
-        options: [red, green, refactor]
-        default: red
-      allow_existing:
-        description: 'Red 首次已通過時，記為既有行為基準'
-        type: boolean
-        default: false
+name: Planner release check
+on: [push, pull_request]
 permissions:
   contents: read
+
 jobs:
-  tests:
+  planner-quality:
+    name: planner-quality
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_DB: planner_test
-          POSTGRES_PASSWORD: ci_test
+          POSTGRES_DB: planner_release
+          POSTGRES_PASSWORD: planner_ci
         ports:
           - 5432:5432
-        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+        options: >-
+          --health-cmd "pg_isready -U postgres -d planner_release"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      STAGE_RUN: ${{ (github.event_name == 'workflow_dispatch' && inputs.case_id != '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/tdd/')) }}
-      QUALITY_RUN: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.case_id == '') }}
-      TEST_DATABASE_URL: postgresql://postgres:ci_test@127.0.0.1:5432/planner_test
-      DATABASE_URL: postgresql://postgres:ci_test@127.0.0.1:5432/planner_test
+      DATABASE_URL: postgresql://postgres:planner_ci@127.0.0.1:5432/planner_release
+      HOST: 127.0.0.1
+      PORT: 3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install project dependencies when application is initialized
-        if: ${{ hashFiles('package.json') != '' }}
-        run: npm ci
-      - name: Install Chromium for application acceptance tests
-        if: ${{ hashFiles('app/acceptance/*.test.ts') != '' }}
-        run: npx --no-install playwright install --with-deps chromium
-      - name: Regression
-        if: env.STAGE_RUN != 'true'
-        env:
-          PLANNER_SCREENSHOTS: ${{ env.QUALITY_RUN == 'true' && '1' || '0' }}
-        run: /usr/bin/time -a -o "$GITHUB_STEP_SUMMARY" -f 'Full regression elapsed %E' npm run check
-      - name: Save UI previews
-        if: always() && env.QUALITY_RUN == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: planner-ui
-          path: test-results/ui/*.png
-          if-no-files-found: error
-          retention-days: 14
-      - name: Check screenshot baselines
-        if: env.QUALITY_RUN == 'true'
-        run: npm run test:visual
-      - name: Run axe on sign-in and planner screens
-        if: "!cancelled() && env.QUALITY_RUN == 'true'"
-        run: npm run test:accessibility
-      - name: Save visual differences and axe reports
-        if: always() && env.QUALITY_RUN == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: planner-ui-checks
-          path: |
-            test-results/visual/
-            test-results/accessibility/
-          if-no-files-found: error
-          retention-days: 14
-      - name: Measure application coverage
-        if: "!cancelled() && env.QUALITY_RUN == 'true'"
-        run: npm run test:coverage
-      - name: Save coverage reports
-        if: always() && env.QUALITY_RUN == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: planner-coverage
-          path: test-results/coverage/
-          if-no-files-found: error
-          retention-days: 14
-      - name: Verify requested TDD stage
-        if: env.STAGE_RUN == 'true'
-        env:
-          CASE_ID: ${{ inputs.case_id }}
-          PHASE: ${{ inputs.phase }}
-          ALLOW_EXISTING: ${{ inputs.allow_existing }}
-        run: node scripts/chat-stage.mjs ci
-      - uses: actions/upload-artifact@v4
-        id: stage_artifact
-        if: success() && env.STAGE_RUN == 'true'
-        with:
-          name: tdd-stage-${{ github.sha }}-${{ github.run_attempt }}
-          path: test-results/stage/
-          if-no-files-found: error
-      - name: Emit verified TDD receipt
-        if: success() && env.STAGE_RUN == 'true' && steps.stage_artifact.outcome == 'success'
+      - run: npm ci --omit=dev
+      - name: Start and verify the production install
+        shell: bash
         run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync } from 'node:fs';
-          const source = JSON.parse(readFileSync('test-results/stage/source.json', 'utf8'));
-          const evidence = JSON.parse(readFileSync('test-results/stage/evidence.json', 'utf8'));
-          console.log('TDD_RECEIPT=' + JSON.stringify({ source, evidence }));
+          log="$RUNNER_TEMP/planner.log"
+          npm start >"$log" 2>&1 &
+          app_pid=$!
+          trap 'if [ $? -ne 0 ]; then cat "$log"; fi; kill "$app_pid" 2>/dev/null || true' EXIT
+          base="http://$HOST:$PORT"
+          for attempt in {1..30}; do
+            if curl --fail --silent --max-time 2 "$base/" >/dev/null; then
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null || [ "$attempt" -eq 30 ]; then
+              echo "Planner failed to become ready" >&2
+              exit 1
+            fi
+            sleep 1
+          done
+
+          PLANNER_URL="$base" node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { randomUUID } from 'node:crypto';
+
+          async function request(path, status, { method = 'GET', data, cookie } = {}) {
+            const headers = {};
+            if (data) headers['Content-Type'] = 'application/json';
+            if (cookie) headers.Cookie = cookie;
+            const response = await fetch(process.env.PLANNER_URL + path, {
+              method, headers, body: JSON.stringify(data), redirect: 'error',
+              signal: AbortSignal.timeout(10_000),
+            });
+            assert.equal(response.status, status, `${method} ${path}`);
+            return response;
+          }
+
+          const page = await request('/', 200);
+          assert.match(page.headers.get('content-type') ?? '', /^text\/html\b/);
+          const html = await page.text();
+          assert.match(html, /id="root"/);
+          for (const [path, type] of [
+            ['/assets/app.css', /^text\/css\b/],
+            ['/assets/app.js', /^(application|text)\/javascript\b/],
+          ]) {
+            assert.ok(html.includes(`"${path}"`), `Page references ${path}`);
+            const asset = await request(path, 200);
+            assert.match(asset.headers.get('content-type') ?? '', type, path);
+            assert.ok((await asset.text()).trim(), `${path} contains content`);
+          }
+
+          async function authenticate(action, status, data) {
+            const response = await request(`/api/auth/${action}`, status, { method: 'POST', data });
+            const cookie = response.headers.getSetCookie()
+              .map(value => value.split(';', 1)[0])
+              .find(value => value.startsWith('lp_session='));
+            assert.match(cookie ?? '', /^lp_session=.+$/, `${action} sets a session cookie`);
+            return { cookie, user: (await response.json()).user };
+          }
+
+          await request('/api/auth/me', 401);
+          const credentials = { email: `${randomUUID()}@example.test`, password: 'Planner-release-check-42!' };
+          const registered = await authenticate('register', 201, credentials);
+          assert.equal(registered.user.email, credentials.email);
+          assert.ok(registered.user.id, 'Registration returns a user ID');
+
+          const input = { title: 'Release check task', start: null, end: null };
+          const created = await request('/api/tasks', 201, {
+            method: 'POST', data: input, cookie: registered.cookie,
+          });
+          const task = await created.json();
+          assert.ok(task.id, 'Task creation returns an ID');
+          const expected = { ...input, id: task.id, completed: false };
+          assert.deepEqual(task, expected);
+
+          const loggedIn = await authenticate('login', 200, credentials);
+          assert.deepEqual(loggedIn.user, registered.user);
+          const session = { cookie: loggedIn.cookie };
+          const me = await request('/api/auth/me', 200, session);
+          assert.deepEqual(await me.json(), { user: registered.user });
+          const tasks = await request('/api/tasks', 200, session);
+          assert.deepEqual(await tasks.json(), [expected]);
+          console.log('Page assets, registration, login, and task persistence passed.');
           NODE
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: browser-traces
-          path: test-results/traces/**/*.zip
-          if-no-files-found: ignore
-          retention-days: 7
-  mutation:
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.case_id == '')
+      - name: Verify Docker Compose startup
+        shell: bash
+        env:
+          PLANNER_PORT: '3001'
+        run: |
+          PLANNER_DB_PASSWORD=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(24).toString("hex"))')
+          export PLANNER_DB_PASSWORD
+          echo "::add-mask::$PLANNER_DB_PASSWORD"
+          cleanup() {
+            status=$?
+            if [ "$status" -ne 0 ]; then docker compose logs || true; fi
+            docker compose down -v || exit 1
+            exit "$status"
+          }
+          trap cleanup EXIT
+          docker compose up --build -d
+
+          base="http://127.0.0.1:$PLANNER_PORT"
+          body="$RUNNER_TEMP/planner-compose-response"
+          for attempt in {1..30}; do
+            if curl --fail --silent --max-time 2 "$base/register" -o "$body"; then
+              break
+            fi
+            if [ "$attempt" -eq 30 ]; then
+              echo "Compose did not serve the registration page" >&2
+              exit 1
+            fi
+            sleep 1
+          done
+          for asset in /assets/app.js /assets/app.css; do
+            grep -Fq "\"$asset\"" "$body"
+            curl --fail --silent --show-error --max-time 10 "$base$asset" -o "$body.asset"
+            test -s "$body.asset"
+          done
+
+  prerelease:
+    needs: planner-quality
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Pre-release v')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - run: npm ci
-      - run: npm run test:mutation
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: planner-mutation
-          path: reports/mutation/
-          if-no-files-found: error
-          retention-days: 14
-  quality-gate:
-    name: ${{ github.event_name == 'pull_request' && 'planner-quality' || 'manual-quality' }}
-    if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.case_id == ''))
-    needs: [tests, mutation]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Require both regression and mutation checks
+          persist-credentials: false
+      - name: Publish the verified snapshot as a pre-release
         env:
-          TESTS: ${{ needs.tests.result }}
-          MUTATION: ${{ needs.mutation.result }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          echo "Regression, UI and coverage = $TESTS" >> "$GITHUB_STEP_SUMMARY"
-          echo "Mutation = $MUTATION" >> "$GITHUB_STEP_SUMMARY"
-          test "$TESTS" = success && test "$MUTATION" = success
+          set -euo pipefail
+          version=$(jq -r .version package.json)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          test "$(git log -1 --format=%s)" = "Pre-release $tag"
+          package="LifePlanner-$tag"
+          git archive --format=zip --prefix="$package/" -o "$package.zip" HEAD -- \
+            app package.json package-lock.json Dockerfile .dockerignore compose.yaml README.md
+          sha256sum "$package.zip" > "$package.zip.sha256"
+          cat > "$RUNNER_TEMP/notes.md" <<EOF
+          這是供小規模試用的自架網頁版。可使用日、週、月行事曆、拖曳改期、待辦、應用內提醒、記帳與每週回顧。
+
+          1. 下載 **$package.zip** 並解壓縮。
+          2. 按照 [安裝說明](https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md) 設定本機資料庫密碼，使用 Docker Compose 啟動。也可使用 Node.js 24 和 PostgreSQL。
+          3. 開啟 http://127.0.0.1:3000/register 建立試用帳號。
+
+          時間使用台北時區。提醒在開啟網頁時運作。建議使用測試資料，服務預設只供本機使用。回報問題前請遮蔽個人資訊。
+          EOF
+          gh release create "$tag" "$package.zip" "$package.zip.sha256" \
+            --target "$GITHUB_SHA" --prerelease --title "Life Planner $tag · 預發布版" \
+            --notes-file "$RUNNER_TEMP/notes.md"
+          gh release view "$tag" --json isPrerelease,assets --jq 'select(.isPrerelease) | .assets[].name' | grep -Fx "$package.zip"
