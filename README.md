@@ -4,6 +4,8 @@
 
 在「行事曆」選「月」即可看到週一開始的完整月份。點日期或按方向鍵選日，左右移一天，上下移一週。桌面右側、手機下方會列出當日項目。手機月曆用綠色圓點表示行程、棕色方塊表示已排程待辦。
 
+在日曆或週曆上，拖曳行程右側的圓點可移動行程，拖曳雙線可調整結束時間。桌機也可直接拖曳行程本身。移動以 15 分鐘為單位，週曆可以移到其他日期。放開後先確認草稿，按「儲存行程」才會更新。全天和重複行程仍可點選編輯。[操作畫面與驗收紀錄](LP-025-REFACTOR.md)
+
 [桌面月曆](docs/month/desktop.png) · [手機月曆](docs/month/mobile.png) · [介面預覽與首次量測](QUALITY.md) · [Phase 1 品質門檻與實測結果](docs/quality/phase-1.md)
 
 ## 從對話操作
@@ -26,7 +28,7 @@
 | 驗證資料與排程性質 | `npm.cmd run test:properties` | 8 項性質共 1,900 組輸入，涵蓋金額、日期、排程及重疊 |
 | 階段交付或送 PR | `npm.cmd run check` | 型別、單元、性質、門檻及 Vitest 回歸 |
 | 分析程式覆蓋率 | `npm.cmd run test:coverage` | 行 ≥ 95%、分支 ≥ 90%，輸出到 test-results/coverage/ |
-| 檢查斷言強度 | `npm.cmd run test:mutation` | StrykerJS 八個模組整體 ≥ 90%，輸出到 reports/mutation/ |
+| 檢查斷言強度 | `npm.cmd run test:mutation` | StrykerJS 九個模組整體 ≥ 90%，輸出到 reports/mutation/ |
 | 版面比對 | `npm.cmd run test:visual` | 登入、桌面和手機首頁，依 Windows 或 Linux 比對基準圖 |
 | 無障礙檢查 | `npm.cmd run test:accessibility` | axe-core 掃描及鍵盤焦點檢查 |
 

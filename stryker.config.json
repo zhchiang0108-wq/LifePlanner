@@ -7,7 +7,8 @@
     "app/calendar-layout.ts",
     "app/reminder-values.ts",
     "app/overview-timing.ts",
-    "app/month-dates.ts"
+    "app/month-dates.ts",
+    "app/calendar-drag.ts"
   ],
   "testRunner": "command",
   "commandRunner": {
