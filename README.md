@@ -2,7 +2,9 @@
 
 登入後可用頁首的「今日總覽、行事曆、待辦、記帳、搜尋、每週回顧」移到各區，按 Tab 選擇連結後按 Enter 可將焦點移到區塊標題。手機上可在週曆內左右捲動，首頁保留新增行程、待辦與支出的捷徑。
 
-[介面預覽與首次量測](QUALITY.md) · [Phase 1 品質門檻與實測結果](docs/quality/phase-1.md)
+在「行事曆」選「月」即可看到週一開始的完整月份。點日期或按方向鍵選日，左右移一天，上下移一週。桌面右側、手機下方會列出當日項目。手機月曆用綠色圓點表示行程、棕色方塊表示已排程待辦。
+
+[桌面月曆](docs/month/desktop.png) · [手機月曆](docs/month/mobile.png) · [介面預覽與首次量測](QUALITY.md) · [Phase 1 品質門檻與實測結果](docs/quality/phase-1.md)
 
 ## 從對話操作
 
@@ -24,7 +26,7 @@
 | 驗證資料與排程性質 | `npm.cmd run test:properties` | 8 項性質共 1,900 組輸入，涵蓋金額、日期、排程及重疊 |
 | 階段交付或送 PR | `npm.cmd run check` | 型別、單元、性質、門檻及 Vitest 回歸 |
 | 分析程式覆蓋率 | `npm.cmd run test:coverage` | 行 ≥ 95%、分支 ≥ 90%，輸出到 test-results/coverage/ |
-| 檢查斷言強度 | `npm.cmd run test:mutation` | StrykerJS 七個模組整體 ≥ 90%，輸出到 reports/mutation/ |
+| 檢查斷言強度 | `npm.cmd run test:mutation` | StrykerJS 八個模組整體 ≥ 90%，輸出到 reports/mutation/ |
 | 版面比對 | `npm.cmd run test:visual` | 登入、桌面和手機首頁，依 Windows 或 Linux 比對基準圖 |
 | 無障礙檢查 | `npm.cmd run test:accessibility` | axe-core 掃描及鍵盤焦點檢查 |
 

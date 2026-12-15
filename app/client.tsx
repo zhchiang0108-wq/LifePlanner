@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import type { AuthResponse, Credentials, EventInput, PlannerEvent, PlannerExpense, PlannerTask, TaskInput, ApiError } from './shared';
 import './style.css';
 import { Calendar, localTime, toInstant, shiftDate } from './calendar';
+import { MonthCalendar } from './month-calendar';
+import { isCalendarDate, shiftMonth } from './month-dates';
 import { TodayOverview } from './today-overview';
 import { PlannerBrand, PlannerLandscape } from './planner-art';
 import { PlannerTopbar } from './planner-topbar';
@@ -75,8 +77,23 @@ function App() {
     } catch (e) { setError((e as Error).message); throw e; }
   }
   const [email, setEmail] = useState('');
-  const [view, setView] = useState<'日' | '週'>('日');
+  const [view, setView] = useState<'日' | '週' | '月'>('日');
   const [date, setDate] = useState(() => localTime(new Date().toISOString()).slice(0, 10));
+  const [preferredMonthDay, setPreferredMonthDay] = useState<number>();
+  function selectDate(nextDate: string) {
+    if (!isCalendarDate(nextDate)) return;
+    setDate(nextDate);
+    setPreferredMonthDay(undefined);
+  }
+  function movePeriod(direction: -1 | 1) {
+    if (view === '月') {
+      const day = preferredMonthDay ?? Number(date.slice(8, 10));
+      setDate(shiftMonth(date, direction, day));
+      setPreferredMonthDay(day);
+      return;
+    }
+    selectDate(shiftDate(date, direction * (view === '日' ? 1 : 7)));
+  }
   const [editing, setEditing] = useState<PlannerEvent | null>(null);
   const [draft, setDraft] = useState({ title: '', start: '', end: '', reminderAt: '', allDay: false, hidden: false, confirmOverlap: false });
   const [showHidden, setShowHidden] = useState(false);
@@ -207,6 +224,7 @@ function App() {
     finally { setSaving(false); }
   }
   const sourceStatus = { events: eventsStatus, tasks: tasksStatus, expenses: expensesStatus };
+  const calendarEvents = events.filter(event => showHidden || !event.hidden);
   if (isAuthPage) return <main className="signin-shell">
     <div className="signin-art">
       <PlannerBrand />
@@ -239,7 +257,7 @@ function App() {
       <TodayOverview events={events} tasks={tasks} expenses={expenses} onEditEvent={edit} onEditTask={editTask}
         status={sourceStatus} onQuickAdd={quickAdd}
         onViewExpenses={today => {
-          setDate(today);
+          selectDate(today);
           const list = document.getElementById('expense-list');
           list?.scrollIntoView({ block: 'center' });
           list?.focus({ preventScroll: true });
@@ -250,25 +268,27 @@ function App() {
           <div className="calendar-view-actions" role="group" aria-label="行事曆檢視">
             <button type="button" aria-pressed={view === '日'} onClick={() => setView('日')}>日</button>
             <button type="button" aria-pressed={view === '週'} onClick={() => setView('週')}>週</button>
+            <button type="button" aria-pressed={view === '月'} onClick={() => setView('月')}>月</button>
           </div>
-          <label>日期<input type="date" required value={date} onChange={e => { if (e.target.value) setDate(e.target.value); }} /></label>
+          <label>日期<input type="date" required value={date} onChange={e => selectDate(e.target.value)} /></label>
           <div className="calendar-date-actions">
-            <button type="button" onClick={() => setDate(shiftDate(date, view === '日' ? -1 : -7))}>上一{view}</button>
-            <button type="button" onClick={() => setDate(localTime(new Date().toISOString()).slice(0, 10))}>今天</button>
-            <button type="button" onClick={() => setDate(shiftDate(date, view === '日' ? 1 : 7))}>下一{view}</button>
+            <button type="button" disabled={view === '月' && date.startsWith('0001-01-')} onClick={() => movePeriod(-1)}>上一{view}</button>
+            <button type="button" onClick={() => selectDate(localTime(new Date().toISOString()).slice(0, 10))}>今天</button>
+            <button type="button" disabled={view === '月' && date.startsWith('9999-12-')} onClick={() => movePeriod(1)}>下一{view}</button>
           </div>
           <label className="confirm calendar-hidden"><input type="checkbox" checked={showHidden} onChange={e => setShowHidden(e.target.checked)} />顯示隱藏行程</label>
         </div>
-        <div className="calendar-layout">
+        <div className={view === '月' ? 'calendar-layout calendar-layout-month' : 'calendar-layout'}>
           <div className="calendar-column">
-            <Calendar view={view} date={date} events={events.filter(event => showHidden || !event.hidden)} onCreate={create} onEdit={edit} />
+            {view === '月' ? <MonthCalendar date={date} events={calendarEvents} tasks={tasks} onSelect={selectDate} /> :
+              <Calendar view={view} date={date} events={calendarEvents} onCreate={create} onEdit={edit} />}
           </div>
           <div className="calendar-agenda">
             <EventList view={view} date={date} events={events} onEdit={edit} tasks={tasks} onEditTask={editTask} onCompleteTask={completeTask} />
           </div>
         </div>
         <div className="event-editor">
-          <h3 id="event-editor">{editing ? '修改行程' : '新增行程'}</h3><p>時間以台北時區（UTC+8）輸入與顯示。點選時間格新增，或點選行程修改與刪除。</p><form onSubmit={save}>
+          <h3 id="event-editor">{editing ? '修改行程' : '新增行程'}</h3><p>時間以台北時區（UTC+8）輸入與顯示。{view === '月' ? '從日行程清單選取行程修改與刪除。' : '點選時間格新增，或點選行程修改與刪除。'}</p><form onSubmit={save}>
             <label>行程名稱<input id="event-quick-field" name="title" maxLength={200} required value={draft.title} onFocus={() => setTaskActive(false)} onChange={e => changeDraft({ title: e.target.value })} /></label>
             {!taskActive && <>
             <label>開始時間<input name="start" type="datetime-local" required value={draft.start} onChange={e => changeDraft({ start: e.target.value })} /></label>
@@ -320,7 +340,7 @@ function App() {
       <SearchFilters events={events} tasks={tasks} expenses={expenses} onEditEvent={edit} onEditTask={editTask}
         status={sourceStatus} />
       <WeeklyReview date={date} tasks={tasks} expenses={expenses} status={sourceStatus}
-        onDateChange={setDate} onEditTask={editTask}
+          onDateChange={selectDate} onEditTask={editTask}
         onDefer={async input => {
           const updated = await request<PlannerTask[]>('/api/tasks/defer-week', 'POST', input);
           const replacements = new Map(updated.map(task => [task.id, task]));
